@@ -200,8 +200,7 @@ func (p *TenantPlugin) getSharedConfig(model any) SharedConfig {
 }
 
 func (p *TenantPlugin) parseStruct(t reflect.Type) SharedConfig {
-	for i := 0; i < t.NumField(); i++ {
-		field := t.Field(i)
+	for field := range t.Fields() {
 
 		eiamTag := field.Tag.Get("eiam")
 		if eiamTag != "" {

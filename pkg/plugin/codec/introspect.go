@@ -109,8 +109,7 @@ func inspectStructNode(t reflect.Type, name string, modelUID string, tag pluginT
 		return nil, fmt.Errorf("unsupported relation type %s", node.RelationType)
 	}
 
-	for i := 0; i < t.NumField(); i++ {
-		field := t.Field(i)
+	for field := range t.Fields() {
 		if field.PkgPath != "" && !field.Anonymous {
 			continue
 		}

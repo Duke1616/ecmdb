@@ -16,8 +16,7 @@ func IsUniqueConstraintError(err error) bool {
 	}
 
 	// 判断是否是 WriteException
-	var we mongo.WriteException
-	if errors.As(err, &we) {
+	if we, ok := errors.AsType[mongo.WriteException](err); ok {
 		for _, e := range we.WriteErrors {
 			if e.Code == 11000 {
 				return true
@@ -26,8 +25,7 @@ func IsUniqueConstraintError(err error) bool {
 	}
 
 	// BulkWriteException
-	var bwe mongo.BulkWriteException
-	if errors.As(err, &bwe) {
+	if bwe, ok := errors.AsType[mongo.BulkWriteException](err); ok {
 		for _, e := range bwe.WriteErrors {
 			if e.Code == 11000 {
 				return true

@@ -71,7 +71,7 @@ func parsePluginTag(field reflect.StructField) pluginTag {
 		}
 
 		if part == "secure" || part == "encrypt" {
-			tag.secure = lo.ToPtr(true)
+			tag.secure = new(true)
 			continue
 		}
 
@@ -83,7 +83,7 @@ func parsePluginTag(field reflect.StructField) pluginTag {
 		k, v := strings.TrimSpace(kv[0]), strings.TrimSpace(kv[1])
 		switch k {
 		case "secure", "encrypt":
-			tag.secure = lo.ToPtr(v == "true" || v == "1")
+			tag.secure = new(v == "true" || v == "1")
 		case "name", "label", "title", "model_name", "model_title":
 			tag.name = v
 		case "field":

@@ -25,12 +25,12 @@ func TestBuildRuntimeViewFromSpecUsesTypedActionRuntime(t *testing.T) {
 				"autoConnect":    true,
 			},
 			Sidebar: &pluginx.RuntimeSidebarSpec{
-				Enabled:           boolPtr(true),
+				Enabled:           new(true),
 				Mode:              "resource-list",
 				Title:             "资源列表",
 				SearchPlaceholder: "搜索资源名称或 ID",
 				EmptyText:         "暂无资源数据",
-				Collapsible:       boolPtr(true),
+				Collapsible:       new(true),
 				Resource: &pluginx.RuntimeSidebarResourceSpec{
 					ModelUID: "host",
 					Limit:    20,
@@ -87,8 +87,4 @@ func TestBuildRuntimeViewFromSpecDefaultsToActionName(t *testing.T) {
 	if got := view.Runtime.Props["resourceId"]; got != "42" {
 		t.Fatalf("expected resourceId prop to be 42, got %v", got)
 	}
-}
-
-func boolPtr(v bool) *bool {
-	return &v
 }

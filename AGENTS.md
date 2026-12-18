@@ -5,7 +5,7 @@ ECMDB 是企业级下一代配置管理数据库，基于动态元数据驱动�
 ## 1. 架构分层与依赖单向流转铁律
 $$\text{Transport (Web / gRPC)} \longrightarrow \text{Service} \longrightarrow \text{Repository} \longrightarrow \text{DAO / Storage}$$
 - **Domain (`internal/domain/`)**：纯 Go 领域模型，严禁依赖 Gin、GORM、MongoDB 等传输或持久化包。
-- **Transport (`internal/web/`)**：薄适配层，统一使用官方 `ginx.B` 与 `Define(desc, name).Bind(...)`，**严禁编写业务逻辑，严禁直接读写 DAO**。
+- **Transport (`internal/web/`)**：薄适配层，统一使用官方 `ginx.B` 与 `g.POST(path, g.Define(name, code), handler)` 声明路由，**严禁编写业务逻辑，严禁直接读写 DAO**。
 - **Service (`internal/service/`)**：核心元数据驱动、资产动态 Schema 映射、图拓扑分析与加密编排。禁止反向依赖 Transport。
 - **Repository & DAO (`internal/repository/`)**：Repo 负责领域对象与动态文档转换；DAO 负责 MongoDB 集合、聚合管道与事务控制。
 - **Plugin 中心 (`internal/web/plugin/`, `pkg/plugin/`)**：插件扩展控制面，以“插件中心”顶级域统管自描述反代与注册。
@@ -16,7 +16,8 @@ $$\text{Transport (Web / gRPC)} \longrightarrow \text{Service} \longrightarrow \
 - **模型删除级联阻断**：删除模型前强制执行 `IDeleteModelDependencyChecker`，存量资产或拓扑关系未清理时严格阻断。
 
 ## 3. 权限契约与 EIAM 自发现规范
-- **声明式路由定义**：Handler 统一使用 `h.Define("名称", "编码").Bind(...)` 声明受控端点。
+- **声明式路由定义**：Handler 实现 `PrivateRoutes(server *capability.PrivateGroup)`，以 `g.POST(path, h.Define("名称", "编码"), handler, 路由选项...)` 声明受控端点；漏绑能力启动即 panic。
+- **租户覆写走路由选项**：需要管理员跨租户查询的端点使用 `capability.WithTenantOverride()`，不再依赖 `middleware.BTO` 包装。
 - **强类型权限依赖 (Needs)**：权限依赖**强制引用 `permission.Xxx.Yyy` 强类型常量**，杜绝手写字面量字符串。
 - **自动化契约生成**：路由或权限变更后，必须执行 `task perm` 生成 Go 契约代码及 `docs/permissions.md`。
 

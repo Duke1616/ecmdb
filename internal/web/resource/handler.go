@@ -15,13 +15,11 @@ import (
 	"github.com/Duke1616/ecmdb/pkg/contract/permission"
 	"github.com/Duke1616/ecmdb/pkg/mongox"
 	"github.com/Duke1616/eiam/pkg/web/capability"
-	"github.com/Duke1616/eiam/pkg/web/middleware"
 	"github.com/ecodeclub/ginx"
-	"github.com/gin-gonic/gin"
 	"github.com/samber/lo"
 )
 
-var _ ginx.Handler = &Handler{}
+var _ capability.PrivateRouteHandler = &Handler{}
 
 type Handler struct {
 	svc      service.EncryptedSvc
@@ -41,12 +39,8 @@ func NewHandler(svc service.EncryptedSvc, attributeSvc attributeservice.Service,
 	}
 }
 
-func (h *Handler) PublicRoutes(_ *gin.Engine) {}
-
-func (h *Handler) IdentifyRoutes(_ *gin.Engine) {}
-
 // PrivateRoutes 注册资源管理模块需要中心化登录及权限判定（由 EIAM SDK 统一拦截承载）的私有路由
-func (h *Handler) PrivateRoutes(server *gin.Engine) {
+func (h *Handler) PrivateRoutes(server *capability.PrivateGroup) {
 	g := server.Group("/api/resource")
 
 	// ==========================================
@@ -55,46 +49,46 @@ func (h *Handler) PrivateRoutes(server *gin.Engine) {
 
 	// 创建资产
 	g.POST("/create", h.Define("创建资产", "add").
-		Needs(permission.Tools.PutPresignedUrl).
-		Bind(ginx.B[CreateResourceReq](h.CreateResource)),
+		Needs(permission.Tools.PutPresignedUrl),
+		ginx.B[CreateResourceReq](h.CreateResource),
 	)
 
 	// 查询资产详情
-	g.POST("/detail", h.Define("资产详情", "get").
-		Bind(middleware.BTO[DetailResourceReq](h.DetailResource)),
+	g.POST("/detail", h.Define("资产详情", "get"),
+		ginx.B[DetailResourceReq](h.DetailResource), capability.WithTenantOverride(),
 	)
 
 	// 根据模型 UID 查询资产列表
 	g.POST("/list", h.Define("资产列表", "view").
-		Needs(permission.Model.View, permission.Attribute.View, permission.Tools.GetPresignedUrl, permission.Plugin.Actions).
-		Bind(ginx.B[ListResourceReq](h.ListResource)),
+		Needs(permission.Model.View, permission.Attribute.View, permission.Tools.GetPresignedUrl, permission.Plugin.Actions),
+		ginx.B[ListResourceReq](h.ListResource),
 	)
 
 	// 删除资产
-	g.POST("/delete", h.Define("删除资产", "delete").
-		Bind(ginx.B[DeleteResourceReq](h.DeleteResource)),
+	g.POST("/delete", h.Define("删除资产", "delete"),
+		ginx.B[DeleteResourceReq](h.DeleteResource),
 	)
 
 	// 修改资产信息
 	g.POST("/update", h.Define("修改资产", "edit").
-		Needs(permission.Tools.PutPresignedUrl).
-		Bind(ginx.B[UpdateResourceReq](h.UpdateResource)),
+		Needs(permission.Tools.PutPresignedUrl),
+		ginx.B[UpdateResourceReq](h.UpdateResource),
 	)
 
 	// 设置自定义属性
-	g.POST("/set_custom_field", h.Define("设置自定义属性", "edit_custom_field").
-		Bind(ginx.B[SetCustomFieldReq](h.SetCustomField)),
+	g.POST("/set_custom_field", h.Define("设置自定义属性", "edit_custom_field"),
+		ginx.B[SetCustomFieldReq](h.SetCustomField),
 	)
 
 	// 批量查询资产
 	g.POST("/list/ids", h.Define("批量查询资产", "view_by_ids").
-		NoSync().
-		Bind(middleware.BTO[ListResourceByIdsReq](h.ListResourceByIds)),
+		NoSync(),
+		ginx.B[ListResourceByIdsReq](h.ListResourceByIds), capability.WithTenantOverride(),
 	)
 
 	// 查询加密字段数据
-	g.POST("/secure", h.Define("查询加密字段", "get_secure").
-		Bind(middleware.BTO[FindSecureReq](h.FindSecureData)),
+	g.POST("/secure", h.Define("查询加密字段", "get_secure"),
+		ginx.B[FindSecureReq](h.FindSecureData), capability.WithTenantOverride(),
 	)
 
 	// ==========================================
@@ -104,44 +98,44 @@ func (h *Handler) PrivateRoutes(server *gin.Engine) {
 
 	// 查询可关联的资产列表
 	g.POST("/relation/can_be_related", relation.Define("查询可关联的资产列表", "view_can_be_related").
-		NoSync().
-		Bind(ginx.B[ListCanBeRelatedReqByModel](h.ListCanBeFilterRelated)),
+		NoSync(),
+		ginx.B[ListCanBeRelatedReqByModel](h.ListCanBeFilterRelated),
 	)
 
 	// 查询资产关联拓扑图
 	g.POST("/relation/graph", relation.Define("资产关联拓扑图", "view_relation_graph").
-		Needs(permission.Resource.AddRelationLeft, permission.Resource.AddRelationRight).
-		Bind(middleware.BTO[ListDiagramReq](h.FindAllGraph)),
+		Needs(permission.Resource.AddRelationLeft, permission.Resource.AddRelationRight),
+		ginx.B[ListDiagramReq](h.FindAllGraph), capability.WithTenantOverride(),
 	)
 
 	// 拓扑图向左拓展
 	g.POST("/relation/graph/add/left", relation.Define("拓扑图向左拓展", "add_relation_left").
-		NoSync().
-		Bind(middleware.BTO[ListDiagramReq](h.FindLeftGraph)),
+		NoSync(),
+		ginx.B[ListDiagramReq](h.FindLeftGraph), capability.WithTenantOverride(),
 	)
 
 	// 拓扑图向右拓展
 	g.POST("/relation/graph/add/right", relation.Define("拓扑图向右拓展", "add_relation_right").
-		NoSync().
-		Bind(middleware.BTO[ListDiagramReq](h.FindRightGraph)),
+		NoSync(),
+		ginx.B[ListDiagramReq](h.FindRightGraph), capability.WithTenantOverride(),
 	)
 
 	// 创建资源关联关系
 	g.POST("/relation/create", relation.Define("创建资产关系", "relation_add").
-		Needs(permission.Resource.ViewCanBeRelated).
-		Bind(ginx.B[CreateResourceRelationReq](h.CreateResourceRelation)),
+		Needs(permission.Resource.ViewCanBeRelated),
+		ginx.B[CreateResourceRelationReq](h.CreateResourceRelation),
 	)
 
 	// 所有资产关系聚合查询
 	g.POST("/relation/pipeline/all", relation.Define("所有资产关系聚合查询", "view_relation_all").
 		Needs(permission.Relation.View, permission.Model.RelationView, permission.Model.ViewByUids,
-			permission.Attribute.ViewFields, permission.Resource.ViewByIds).
-		Bind(middleware.BTO[ListResourceDiagramReq](h.ListAllAggregated)),
+			permission.Attribute.ViewFields, permission.Resource.ViewByIds),
+		ginx.B[ListResourceDiagramReq](h.ListAllAggregated), capability.WithTenantOverride(),
 	)
 
 	// 删除资产关系
-	g.POST("/relation/delete", relation.Define("删除资产关系", "relation_delete").
-		Bind(ginx.B[DeleteResourceRelationReq](h.DeleteResourceRelation)),
+	g.POST("/relation/delete", relation.Define("删除资产关系", "relation_delete"),
+		ginx.B[DeleteResourceRelationReq](h.DeleteResourceRelation),
 	)
 
 	// ==========================================
@@ -150,19 +144,19 @@ func (h *Handler) PrivateRoutes(server *gin.Engine) {
 	search := h.Sub("", "全局搜索")
 
 	// 单租户检索模型 Tabs 概览（两阶段模式：阶段一）
-	g.POST("/search/structure", search.Define("检索模型概览", "search_structure").
-		Bind(ginx.B[SearchStructureReq](h.SearchStructure)),
+	g.POST("/search/structure", search.Define("检索模型概览", "search_structure"),
+		ginx.B[SearchStructureReq](h.SearchStructure),
 	)
 
 	// 模型资产物理分页检索（两阶段模式：阶段二，接入 BTO 自动支持超管 X-Active-Tenant-ID 跨租户覆盖）
-	g.POST("/search/resources", search.Define("模型资产分页检索", "search_resources").
-		Bind(middleware.BTO[SearchPagedResourcesReq](h.SearchPagedResources)),
+	g.POST("/search/resources", search.Define("模型资产分页检索", "search_resources"),
+		ginx.B[SearchPagedResourcesReq](h.SearchPagedResources), capability.WithTenantOverride(),
 	)
 
 	// 全局大盘结构与导航检索（支撑左侧租户树 + 右侧模型Tabs）
 	g.POST("/admin/search/structure", search.Define("跨租户全局大盘结构检索", "admin_search_structure").
-		Scope(capability.ScopeSystem).
-		Bind(ginx.B[AdminSearchStructureReq](h.AdminSearchStructure)),
+		Scope(capability.ScopeSystem),
+		ginx.B[AdminSearchStructureReq](h.AdminSearchStructure),
 	)
 }
 

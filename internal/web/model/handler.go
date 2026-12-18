@@ -10,14 +10,11 @@ import (
 	resourceservice "github.com/Duke1616/ecmdb/internal/service/resource"
 	"github.com/Duke1616/ecmdb/pkg/contract/permission"
 	"github.com/Duke1616/eiam/pkg/web/capability"
-	"github.com/Duke1616/eiam/pkg/web/middleware"
 	"github.com/ecodeclub/ginx"
-	"github.com/gin-gonic/gin"
 	"github.com/samber/lo"
 )
 
-
-var _ ginx.Handler = &Handler{}
+var _ capability.PrivateRouteHandler = &Handler{}
 
 type Handler struct {
 	svc         modelservice.Service
@@ -38,12 +35,8 @@ func NewHandler(svc modelservice.Service, mgSvc modelservice.MGService, rmSvc re
 	}
 }
 
-func (h *Handler) PublicRoutes(_ *gin.Engine) {}
-
-func (h *Handler) IdentifyRoutes(_ *gin.Engine) {}
-
 // PrivateRoutes 注册模型管理模块需要中心化登录及权限判定（由 EIAM SDK 统一拦截承载）的私有路由
-func (h *Handler) PrivateRoutes(server *gin.Engine) {
+func (h *Handler) PrivateRoutes(server *capability.PrivateGroup) {
 	g := server.Group("/api/model")
 
 	// ==========================================
@@ -52,18 +45,18 @@ func (h *Handler) PrivateRoutes(server *gin.Engine) {
 	group := h.Sub("", "模型分组")
 
 	// 创建模型分组
-	g.POST("/group/create", group.Define("创建分组", "group_add").
-		Bind(ginx.B[CreateModelGroupReq](h.CreateModelGroup)),
+	g.POST("/group/create", group.Define("创建分组", "group_add"),
+		ginx.B[CreateModelGroupReq](h.CreateModelGroup),
 	)
 
 	// 删除模型分组
-	g.POST("/group/delete", group.Define("删除分组", "group_delete").
-		Bind(ginx.B[DeleteModelGroup](h.DeleteModelGroup)),
+	g.POST("/group/delete", group.Define("删除分组", "group_delete"),
+		ginx.B[DeleteModelGroup](h.DeleteModelGroup),
 	)
 
 	// 重命名模型分组
-	g.POST("/group/rename", group.Define("重命名分组", "group_rename").
-		Bind(ginx.B[RenameModelGroupReq](h.RenameModelGroup)),
+	g.POST("/group/rename", group.Define("重命名分组", "group_rename"),
+		ginx.B[RenameModelGroupReq](h.RenameModelGroup),
 	)
 
 	// ==========================================
@@ -71,30 +64,30 @@ func (h *Handler) PrivateRoutes(server *gin.Engine) {
 	// ==========================================
 
 	// 创建模型
-	g.POST("/create", h.Define("创建模型", "add").
-		Bind(ginx.B[CreateModelReq](h.CreateModel)),
+	g.POST("/create", h.Define("创建模型", "add"),
+		ginx.B[CreateModelReq](h.CreateModel),
 	)
 
 	// 查询模型详情
 	g.GET("/detail/:id", h.Define("模型详情", "get").
-		Needs(permission.Attribute.View, permission.Relation.View, permission.Model.RelationView).
-		Bind(ginx.W(h.DetailModel)),
+		Needs(permission.Attribute.View, permission.Relation.View, permission.Model.RelationView),
+		ginx.W(h.DetailModel),
 	)
 
 	// 删除模型
-	g.POST("/delete", h.Define("删除模型", "delete").
-		Bind(ginx.B[DeleteModelByUidReq](h.DeleteModelByUid)),
+	g.POST("/delete", h.Define("删除模型", "delete"),
+		ginx.B[DeleteModelByUidReq](h.DeleteModelByUid),
 	)
 
 	// 按分组查询模型列表
-	g.POST("/list", h.Define("模型列表", "view").
-		Bind(ginx.B[Page](h.ListModelsByGroup)),
+	g.POST("/list", h.Define("模型列表", "view"),
+		ginx.B[Page](h.ListModelsByGroup),
 	)
 
 	// 按 UID 批量查询模型列表
 	g.POST("by_uids", h.Define("按UID批量查询模型", "view_by_uids").
-		NoSync().
-		Bind(ginx.B[GetByUidsReq](h.GetByUids)),
+		NoSync(),
+		ginx.B[GetByUidsReq](h.GetByUids),
 	)
 
 	// ==========================================
@@ -103,32 +96,31 @@ func (h *Handler) PrivateRoutes(server *gin.Engine) {
 	relation := h.Sub("", "关联关系")
 
 	// 查询模型关联拓扑图
-	g.POST("/relation/graph", relation.Define("模型拓扑图", "relation_graph").
-		Bind(ginx.B[Page](h.FindModelsGraph)),
+	g.POST("/relation/graph", relation.Define("模型拓扑图", "relation_graph"),
+		ginx.B[Page](h.FindModelsGraph),
 	)
 
 	// 创建模型关联关系
-	g.POST("/relation/create", relation.Define("创建模型关联关系", "relation_add").
-		Bind(ginx.B[CreateModelRelationReq](h.CreateModelRelation)),
+	g.POST("/relation/create", relation.Define("创建模型关联关系", "relation_add"),
+		ginx.B[CreateModelRelationReq](h.CreateModelRelation),
 	)
 
 	// 查询模型拥有的所有关联信息
-	g.POST("/relation/list", relation.Define("模型关联列表", "relation_view").
-		Bind(middleware.BTO[ListModelRelationReq](h.ListModelUIDRelation)),
+	g.POST("/relation/list", relation.Define("模型关联列表", "relation_view"),
+		ginx.B[ListModelRelationReq](h.ListModelUIDRelation), capability.WithTenantOverride(),
 	)
 
 	// 删除模型关联关系
-	g.POST("/relation/delete", relation.Define("删除模型关联关系", "relation_delete").
-		Bind(ginx.B[DeleteModelRelationReq](h.DeleteModelRelation)),
+	g.POST("/relation/delete", relation.Define("删除模型关联关系", "relation_delete"),
+		ginx.B[DeleteModelRelationReq](h.DeleteModelRelation),
 	)
 
 	// 更新模型关联关系
-	g.POST("/relation/update", relation.Define("更新模型关联关系", "relation_edit").
-		Bind(ginx.B[UpdateModelRelationReq](h.UpdateModelRelation)),
+	g.POST("/relation/update", relation.Define("更新模型关联关系", "relation_edit"),
+		ginx.B[UpdateModelRelationReq](h.UpdateModelRelation),
 	)
 
 }
-
 
 func (h *Handler) GetByUids(ctx *ginx.Context, req GetByUidsReq) (ginx.Result, error) {
 	ms, err := h.svc.GetByUids(ctx.Context, req.Uids)
@@ -372,7 +364,6 @@ func (h *Handler) FindModelsGraph(ctx *ginx.Context, req Page) (ginx.Result, err
 	}, nil
 }
 
-
 func (h *Handler) toVo(src domain.Model) Model {
 	return Model{
 		Id:      src.ID,
@@ -389,4 +380,3 @@ func (h *Handler) toModelGroupVo(m domain.ModelGroup) ModelGroup {
 		Id:   m.ID,
 	}
 }
-

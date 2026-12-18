@@ -6,11 +6,10 @@ import (
 	"github.com/Duke1616/ecmdb/pkg/storage"
 	"github.com/Duke1616/eiam/pkg/web/capability"
 	"github.com/ecodeclub/ginx"
-	"github.com/gin-gonic/gin"
 	"github.com/samber/lo"
 )
 
-var _ ginx.Handler = &Handler{}
+var _ capability.PrivateRouteHandler = &Handler{}
 
 type Handler struct {
 	svc     service.IDataIOService
@@ -26,23 +25,19 @@ func NewHandler(svc service.IDataIOService, storage storage.IStorage) *Handler {
 	}
 }
 
-func (h *Handler) PublicRoutes(_ *gin.Engine) {}
-
-func (h *Handler) IdentifyRoutes(_ *gin.Engine) {}
-
-func (h *Handler) PrivateRoutes(server *gin.Engine) {
+func (h *Handler) PrivateRoutes(server *capability.PrivateGroup) {
 	g := server.Group("/api/dataio")
 	// 导出模板
-	g.GET("/template/export/:model_uid", h.Define("模板导出", "export_template").
-		Bind(ginx.W(h.ExportTemplate)),
+	g.GET("/template/export/:model_uid", h.Define("模板导出", "export_template"),
+		ginx.W(h.ExportTemplate),
 	)
 	// 导入数据 (S3 模式)
-	g.POST("/import", h.Define("数据导入", "import").
-		Bind(ginx.B[ImportReq](h.Import)),
+	g.POST("/import", h.Define("数据导入", "import"),
+		ginx.B[ImportReq](h.Import),
 	)
 	// 导出数据
-	g.POST("/export", h.Define("数据导出", "export").
-		Bind(ginx.B[ExportReq](h.Export)),
+	g.POST("/export", h.Define("数据导出", "export"),
+		ginx.B[ExportReq](h.Export),
 	)
 }
 

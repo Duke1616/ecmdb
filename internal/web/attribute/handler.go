@@ -10,14 +10,12 @@ import (
 	modelservice "github.com/Duke1616/ecmdb/internal/service/model"
 	"github.com/Duke1616/ecmdb/pkg/contract/permission"
 	"github.com/Duke1616/eiam/pkg/web/capability"
-	"github.com/Duke1616/eiam/pkg/web/middleware"
 	"github.com/ecodeclub/ginx"
-	"github.com/gin-gonic/gin"
 	"github.com/samber/lo"
 	"go.mongodb.org/mongo-driver/mongo"
 )
 
-var _ ginx.Handler = &Handler{}
+var _ capability.PrivateRouteHandler = &Handler{}
 
 type Handler struct {
 	svc      service.Service
@@ -33,12 +31,8 @@ func NewHandler(svc service.Service, modelSvc modelservice.Service) *Handler {
 	}
 }
 
-func (h *Handler) PublicRoutes(_ *gin.Engine) {}
-
-func (h *Handler) IdentifyRoutes(_ *gin.Engine) {}
-
 // PrivateRoutes 注册属性管理模块需要中心化登录及权限判定（由 EIAM SDK 统一拦截承载）的私有路由
-func (h *Handler) PrivateRoutes(server *gin.Engine) {
+func (h *Handler) PrivateRoutes(server *capability.PrivateGroup) {
 	g := server.Group("/api/attribute")
 
 	// ==========================================
@@ -47,30 +41,30 @@ func (h *Handler) PrivateRoutes(server *gin.Engine) {
 	group := h.Sub("", "属性分组")
 
 	// 创建属性分组
-	g.POST("/group/create", group.Define("创建分组", "group_add").
-		Bind(ginx.B[CreateAttributeGroup](h.CreateAttributeGroup)),
+	g.POST("/group/create", group.Define("创建分组", "group_add"),
+		ginx.B[CreateAttributeGroup](h.CreateAttributeGroup),
 	)
 
 	// 根据 ID 批量查询属性分组
 	g.POST("/group/ids", group.Define("批量查询分组", "group_view_by_ids").
-		NoSync().
-		Bind(ginx.B[ListAttributeGroupByIdsReq](h.ListAttributeGroupByIds)),
+		NoSync(),
+		ginx.B[ListAttributeGroupByIdsReq](h.ListAttributeGroupByIds),
 	)
 
 	// 删除属性分组
-	g.POST("/group/delete", group.Define("删除分组", "group_delete").
-		Bind(ginx.B[DeleteAttributeGroupReq](h.DeleteAttributeGroup)),
+	g.POST("/group/delete", group.Define("删除分组", "group_delete"),
+		ginx.B[DeleteAttributeGroupReq](h.DeleteAttributeGroup),
 	)
 
 	// 重命名属性分组
-	g.POST("/group/rename", group.Define("重命名分组", "group_rename").
-		Bind(ginx.B[RenameAttributeGroupReq](h.RenameAttributeGroup)),
+	g.POST("/group/rename", group.Define("重命名分组", "group_rename"),
+		ginx.B[RenameAttributeGroupReq](h.RenameAttributeGroup),
 	)
 
 	// 属性分组排序
 	g.POST("/group/sort", group.Define("分组排序", "group_sort").
-		NoSync().
-		Bind(ginx.B[SortAttributeGroupReq](h.SortAttributeGroup)),
+		NoSync(),
+		ginx.B[SortAttributeGroupReq](h.SortAttributeGroup),
 	)
 
 	// ==========================================
@@ -78,41 +72,41 @@ func (h *Handler) PrivateRoutes(server *gin.Engine) {
 	// ==========================================
 
 	// 创建属性字段
-	g.POST("/create", h.Define("创建属性", "add").
-		Bind(ginx.B[CreateAttributeReq](h.CreateAttribute)),
+	g.POST("/create", h.Define("创建属性", "add"),
+		ginx.B[CreateAttributeReq](h.CreateAttribute),
 	)
 
 	// 查询属性列表
 	g.POST("/list", h.Define("属性列表", "view").
-		NoSync().
-		Bind(middleware.BTO[ListAttributeReq](h.ListAttributes)),
+		NoSync(),
+		ginx.B[ListAttributeReq](h.ListAttributes), capability.WithTenantOverride(),
 	)
 
 	// 查询属性字段列表
 	g.POST("/list/field", h.Define("属性字段", "view_fields").
-		NoSync().
-		Bind(middleware.BTO[ListAttributeReq](h.ListAttributeField)),
+		NoSync(),
+		ginx.B[ListAttributeReq](h.ListAttributeField), capability.WithTenantOverride(),
 	)
 
 	// 自定义属性列展示
-	g.POST("/custom/field", h.Define("自定义列展示", "view_custom_fields").
-		Bind(ginx.B[CustomAttributeFieldColumnsReq](h.CustomAttributeFieldColumns)),
+	g.POST("/custom/field", h.Define("自定义列展示", "view_custom_fields"),
+		ginx.B[CustomAttributeFieldColumnsReq](h.CustomAttributeFieldColumns),
 	)
 
 	// 删除属性字段
-	g.POST("/delete", h.Define("删除属性", "delete").
-		Bind(ginx.B[DeleteAttributeReq](h.DeleteAttribute)),
+	g.POST("/delete", h.Define("删除属性", "delete"),
+		ginx.B[DeleteAttributeReq](h.DeleteAttribute),
 	)
 
 	// 更新属性字段
-	g.POST("/update", h.Define("更新属性", "edit").
-		Bind(ginx.B[UpdateAttributeReq](h.UpdateAttribute)),
+	g.POST("/update", h.Define("更新属性", "edit"),
+		ginx.B[UpdateAttributeReq](h.UpdateAttribute),
 	)
 
 	// 属性字段排序
 	g.POST("/sort", h.Define("属性排序", "sort").
-		Needs(permission.Attribute.GroupSort).
-		Bind(ginx.B[SortAttributeReq](h.Sort)),
+		Needs(permission.Attribute.GroupSort),
+		ginx.B[SortAttributeReq](h.Sort),
 	)
 }
 

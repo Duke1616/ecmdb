@@ -12,7 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-var _ ginx.Handler = &Handler{}
+var _ capability.PrivateRouteHandler = &Handler{}
 
 const DefaultBucket = "ecmdb"
 
@@ -28,29 +28,27 @@ func NewHandler(svc service.Service) *Handler {
 	}
 }
 
-func (h *Handler) PublicRoutes(server *gin.Engine) {
+func (h *Handler) PublicRoutes(server gin.IRouter) {
 	g := server.Group("/api/tools")
 	g.GET("/download/:filename", h.Download)
 }
 
-func (h *Handler) IdentifyRoutes(_ *gin.Engine) {}
-
-func (h *Handler) PrivateRoutes(server *gin.Engine) {
+func (h *Handler) PrivateRoutes(server *capability.PrivateGroup) {
 	g := server.Group("/api/tools")
-	g.POST("/upload", h.Define("文件上传", "upload").
-		Bind(h.Upload),
+	g.POST("/upload", h.Define("文件上传", "upload"),
+		h.Upload,
 	)
 
 	g.POST("/minio/get_presigned_url", h.Define("获取下载预签名", "get_presigned_url").
-		NoSync().
-		Bind(ginx.B[GetPresignedUrl](h.GetPresignedUrl)),
+		NoSync(),
+		ginx.B[GetPresignedUrl](h.GetPresignedUrl),
 	)
 	g.POST("/minio/put_presigned_url", h.Define("获取上传预签名", "put_presigned_url").
-		NoSync().
-		Bind(ginx.B[PutPresignedUrl](h.PutPresignedUrl)),
+		NoSync(),
+		ginx.B[PutPresignedUrl](h.PutPresignedUrl),
 	)
-	g.POST("/minio/object/remove", h.Define("删除对象", "remove").
-		Bind(ginx.B[RemoveObjectReq](h.RemoveObject)),
+	g.POST("/minio/object/remove", h.Define("删除对象", "remove"),
+		ginx.B[RemoveObjectReq](h.RemoveObject),
 	)
 }
 
@@ -182,4 +180,3 @@ func (h *Handler) bucket(bucket string) string {
 
 	return bucket
 }
-

@@ -6,13 +6,11 @@ import (
 	"github.com/Duke1616/ecmdb/internal/domain"
 	service "github.com/Duke1616/ecmdb/internal/service/relation"
 	"github.com/Duke1616/eiam/pkg/web/capability"
-	"github.com/Duke1616/eiam/pkg/web/middleware"
 	"github.com/ecodeclub/ginx"
-	"github.com/gin-gonic/gin"
 	"github.com/samber/lo"
 )
 
-var _ ginx.Handler = &RelationTypeHandler{}
+var _ capability.PrivateRouteHandler = &RelationTypeHandler{}
 
 type RelationTypeHandler struct {
 	svc service.RelationTypeService
@@ -26,12 +24,8 @@ func NewRelationTypeHandler(svc service.RelationTypeService) *RelationTypeHandle
 	}
 }
 
-func (h *RelationTypeHandler) PublicRoutes(_ *gin.Engine) {}
-
-func (h *RelationTypeHandler) IdentifyRoutes(_ *gin.Engine) {}
-
 // PrivateRoutes 注册关系类型管理需要中心化登录及权限判定（由 EIAM SDK 统一拦截承载）的私有路由
-func (h *RelationTypeHandler) PrivateRoutes(server *gin.Engine) {
+func (h *RelationTypeHandler) PrivateRoutes(server *capability.PrivateGroup) {
 	g := server.Group("/api/relation")
 
 	// ==========================================
@@ -39,23 +33,23 @@ func (h *RelationTypeHandler) PrivateRoutes(server *gin.Engine) {
 	// ==========================================
 
 	// 创建关联类型
-	g.POST("/create", h.Define("创建关联类型", "add").
-		Bind(ginx.B[CreateRelationTypeReq](h.Create)),
+	g.POST("/create", h.Define("创建关联类型", "add"),
+		ginx.B[CreateRelationTypeReq](h.Create),
 	)
 
 	// 查询关联类型列表
-	g.POST("/list", h.Define("关联类型列表", "view").
-		Bind(middleware.BTO[Page](h.List)),
+	g.POST("/list", h.Define("关联类型列表", "view"),
+		ginx.B[Page](h.List), capability.WithTenantOverride(),
 	)
 
 	// 更新关联类型
-	g.POST("/update", h.Define("更新关联类型", "edit").
-		Bind(ginx.B[UpdateRelationTypeReq](h.Update)),
+	g.POST("/update", h.Define("更新关联类型", "edit"),
+		ginx.B[UpdateRelationTypeReq](h.Update),
 	)
 
 	// 删除关联类型
-	g.POST("/delete", h.Define("删除关联类型", "delete").
-		Bind(ginx.B[DeleteRelationTypeReq](h.Delete)),
+	g.POST("/delete", h.Define("删除关联类型", "delete"),
+		ginx.B[DeleteRelationTypeReq](h.Delete),
 	)
 }
 
@@ -87,7 +81,6 @@ func (h *RelationTypeHandler) List(ctx *ginx.Context, req Page) (ginx.Result, er
 		},
 	}, nil
 }
-
 
 func (h *RelationTypeHandler) toDomain(req CreateRelationTypeReq) domain.RelationType {
 	return domain.RelationType{
@@ -139,4 +132,3 @@ func (h *RelationTypeHandler) toUpdateDomain(req UpdateRelationTypeReq) domain.R
 		TargetDescribe: req.TargetDescribe,
 	}
 }
-

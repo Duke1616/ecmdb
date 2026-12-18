@@ -15,12 +15,11 @@ import (
 	pluginx "github.com/Duke1616/ecmdb/pkg/plugin/types"
 	"github.com/Duke1616/eiam/pkg/ctxutil"
 	"github.com/Duke1616/eiam/pkg/web/capability"
-	"github.com/Duke1616/eiam/pkg/web/middleware"
 	"github.com/ecodeclub/ginx"
 	"github.com/gin-gonic/gin"
 )
 
-var _ ginx.Handler = &Handler{}
+var _ capability.PrivateRouteHandler = &Handler{}
 
 type Handler struct {
 	svc pluginservice.Service
@@ -34,50 +33,50 @@ func NewHandler(svc pluginservice.Service) *Handler {
 	}
 }
 
-func (h *Handler) PublicRoutes(server *gin.Engine) {
+func (h *Handler) PublicRoutes(server gin.IRouter) {
 	server.Any("/api/plugin-runtime/:plugin_id/*any", h.ProxyToPlugin)
 }
 
-func (h *Handler) IdentifyRoutes(server *gin.Engine) {
+func (h *Handler) IdentityRoutes(server *capability.RouteGroup) {
 	g := server.Group("/api/plugin")
 	g.GET("/runtime/view", ginx.W(h.GetRuntimeView))
 }
 
-func (h *Handler) PrivateRoutes(server *gin.Engine) {
+func (h *Handler) PrivateRoutes(server *capability.PrivateGroup) {
 	g := server.Group("/api/plugin")
 	g.GET("/list", h.Define("插件目录", "view").
-		Needs(permission.Plugin.Enums, permission.Plugin.Get).
-		Bind(ginx.W(h.ListPlugins)),
+		Needs(permission.Plugin.Enums, permission.Plugin.Get),
+		ginx.W(h.ListPlugins),
 	)
 	g.GET("/detail", h.Define("插件详情", "get").
-		NoSync().
-		Bind(ginx.W(h.GetPluginDetail)),
+		NoSync(),
+		ginx.W(h.GetPluginDetail),
 	)
 	g.GET("/enums", h.Define("插件枚举", "enums").
-		NoSync().
-		Bind(ginx.W(h.ListEnums)),
+		NoSync(),
+		ginx.W(h.ListEnums),
 	)
 	g.GET("/definition/default", h.Define("查询默认插件定义", "default").
-		NoSync().
-		Bind(ginx.W(h.GetDefaultDefinition)),
+		NoSync(),
+		ginx.W(h.GetDefaultDefinition),
 	)
 	g.POST("/bindings/save", h.Define("保存插件绑定", "create").
-		Needs(permission.Plugin.Default, permission.Attribute.View, permission.Model.View).
-		Bind(ginx.B[SaveBindingsReq](h.SaveBindings)),
+		Needs(permission.Plugin.Default, permission.Attribute.View, permission.Model.View),
+		ginx.B[SaveBindingsReq](h.SaveBindings),
 	)
-	g.PATCH("/binding/switch/:uid", h.Define("切换插件绑定状态", "switch").
-		Bind(ginx.W(h.SwitchBindingStatus)),
+	g.PATCH("/binding/switch/:uid", h.Define("切换插件绑定状态", "switch"),
+		ginx.W(h.SwitchBindingStatus),
 	)
-	g.DELETE("/binding/delete/:uid", h.Define("删除插件绑定", "delete").
-		Bind(ginx.W(h.DeleteBinding)),
+	g.DELETE("/binding/delete/:uid", h.Define("删除插件绑定", "delete"),
+		ginx.W(h.DeleteBinding),
 	)
 	g.POST("/resource/actions/batch", h.Define("查询资源插件动作", "actions").
-		NoSync().
-		Bind(middleware.BTO[ListResourceActionsBatchReq](h.ListResourceActionsBatch)),
+		NoSync(),
+		ginx.B[ListResourceActionsBatchReq](h.ListResourceActionsBatch), capability.WithTenantOverride(),
 	)
 	g.POST("/action/resolve", h.Define("解析插件动作", "resolve").
-		NoSync().
-		Bind(ginx.B[pluginx.ResolveRequest](h.ResolveAction)),
+		NoSync(),
+		ginx.B[pluginx.ResolveRequest](h.ResolveAction),
 	)
 }
 

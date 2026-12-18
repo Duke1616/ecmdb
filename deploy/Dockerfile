@@ -1,4 +1,4 @@
-FROM golang:1.25.0-alpine as build
+FROM golang:1.27.5-alpine as build
 MAINTAINER luankz
 RUN apk add --no-cache git ca-certificates
 WORKDIR /app

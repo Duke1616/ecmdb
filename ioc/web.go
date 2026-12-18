@@ -33,40 +33,13 @@ func InitWebServer(mdls []gin.HandlerFunc, sdk *sdk.SDK, syncer syncer.Syncer, p
 	server.Engine.ContextWithFallback = true
 	server.Use(mdls...)
 
-	// 1. 不需要登录认证鉴权的公开路由
-	pluginHdl.PublicRoutes(server.Engine)
-	toolsHdl.PublicRoutes(server.Engine)
-	modelHdl.PublicRoutes(server.Engine)
-	attributeHdl.PublicRoutes(server.Engine)
-	resourceHdl.PublicRoutes(server.Engine)
-	rmHdl.PublicRoutes(server.Engine)
-	dataIOHdl.PublicRoutes(server.Engine)
+	// 登录闸与能力判定闸由 SDK 按 Public / Identity / Authorized 三层统一挂载，
+	// 受控路由漏绑能力时启动即 panic，不再静默放行
+	routes := sdk.MountRoutes(server.Engine, func(r *capability.Routes) {
+		r.MountHandlers(modelHdl, attributeHdl, resourceHdl, rmHdl, pluginHdl, toolsHdl, dataIOHdl)
+	})
 
-	// 2. 登录检查
-	server.Use(sdk.CheckLogin())
-
-	// 3. 仅需登录态无需细粒度 RBAC 的 Identify 路由
-	pluginHdl.IdentifyRoutes(server.Engine)
-	toolsHdl.IdentifyRoutes(server.Engine)
-	modelHdl.IdentifyRoutes(server.Engine)
-	attributeHdl.IdentifyRoutes(server.Engine)
-	resourceHdl.IdentifyRoutes(server.Engine)
-	rmHdl.IdentifyRoutes(server.Engine)
-	dataIOHdl.IdentifyRoutes(server.Engine)
-
-	// 4. 权限策略检查
-	server.Use(sdk.CheckPolicy())
-
-	// 5. CMDB 业务私有路由
-	modelHdl.PrivateRoutes(server.Engine)
-	attributeHdl.PrivateRoutes(server.Engine)
-	resourceHdl.PrivateRoutes(server.Engine)
-	rmHdl.PrivateRoutes(server.Engine)
-	pluginHdl.PrivateRoutes(server.Engine)
-	toolsHdl.PrivateRoutes(server.Engine)
-	dataIOHdl.PrivateRoutes(server.Engine)
-
-	// 6. 异步启动 EIAM 资产注册控制器
+	// 异步启动 EIAM 资产注册控制器
 	go func() {
 		// 延迟执行，确保路由完全就绪
 		time.Sleep(time.Second)
@@ -74,7 +47,7 @@ func InitWebServer(mdls []gin.HandlerFunc, sdk *sdk.SDK, syncer syncer.Syncer, p
 		// 新版本 SDK 内部会启动后台协程维持租约，需传入长生命周期的 Context
 		if err := syncer.WithOption(
 			capability.WithPermissions(providers...),
-			capability.WithRouter(server.Engine),
+			capability.WithRouteRegistry(routes),
 		).Sync(context.Background()); err != nil {
 			elog.Error("EIAM 资产注册控制器启动失败", elog.FieldErr(err))
 		}
@@ -89,4 +62,3 @@ func InitGinMiddlewares() []gin.HandlerFunc {
 		middleware.NewCorsBuilder().Build(),
 	}
 }
-

@@ -3,7 +3,7 @@
 # ECMDB · 一体化运维管理平台
 
 ![Version](https://img.shields.io/badge/version-1.11.5-blue.svg)
-![Go Version](https://img.shields.io/badge/go-1.25%2B-green.svg)
+![Go Version](https://img.shields.io/badge/go-1.27%2B-green.svg)
 ![License](https://img.shields.io/badge/license-MIT-orange.svg)
 
 [![官方文档](https://img.shields.io/badge/官方文档-文档跳转-blue.svg)](https://duke1616.github.io)

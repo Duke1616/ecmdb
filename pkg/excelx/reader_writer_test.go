@@ -19,13 +19,13 @@ func Test_TableWriter_And_Reader_Flow(t *testing.T) {
 	}
 
 	testCases := []struct {
-		name      string
-		records   []map[string]interface{}
-		assertFn  func(t *testing.T, res []map[string]interface{}, err error)
+		name     string
+		records  []map[string]any
+		assertFn func(t *testing.T, res []map[string]any, err error)
 	}{
 		{
 			name: "正常数据读写闭环_强类型转换成功",
-			records: []map[string]interface{}{
+			records: []map[string]any{
 				{
 					"name":      "srv-01",
 					"cpu":       32,
@@ -36,7 +36,7 @@ func Test_TableWriter_And_Reader_Flow(t *testing.T) {
 					"os":        "Linux",
 				},
 			},
-			assertFn: func(t *testing.T, res []map[string]interface{}, err error) {
+			assertFn: func(t *testing.T, res []map[string]any, err error) {
 				require.NoError(t, err)
 				require.Len(t, res, 1)
 				assert.Equal(t, "srv-01", res[0]["name"])
@@ -50,55 +50,55 @@ func Test_TableWriter_And_Reader_Flow(t *testing.T) {
 		},
 		{
 			name: "必填字段缺失_触发精准行级校验拦截",
-			records: []map[string]interface{}{
+			records: []map[string]any{
 				{
 					"name": "srv-02",
 					// 缺少必填的 cpu
 					"os": "Linux",
 				},
 			},
-			assertFn: func(t *testing.T, res []map[string]interface{}, err error) {
+			assertFn: func(t *testing.T, res []map[string]any, err error) {
 				require.Error(t, err)
 				assert.Contains(t, err.Error(), "必填字段【CPU核心数(cpu)】不能为空")
 			},
 		},
 		{
 			name: "枚举选项非法_触发下拉值域校验拦截",
-			records: []map[string]interface{}{
+			records: []map[string]any{
 				{
 					"name": "srv-03",
 					"cpu":  16,
 					"os":   "macOS", // 不在 Linux, Windows 范围内
 				},
 			},
-			assertFn: func(t *testing.T, res []map[string]interface{}, err error) {
+			assertFn: func(t *testing.T, res []map[string]any, err error) {
 				require.Error(t, err)
 				assert.Contains(t, err.Error(), "不在允许的预设选项列表中")
 			},
 		},
 		{
 			name: "数字格式非法_触发类型校验拦截",
-			records: []map[string]interface{}{
+			records: []map[string]any{
 				{
 					"name": "srv-04",
 					"cpu":  "invalid_int",
 				},
 			},
-			assertFn: func(t *testing.T, res []map[string]interface{}, err error) {
+			assertFn: func(t *testing.T, res []map[string]any, err error) {
 				require.Error(t, err)
 				assert.Contains(t, err.Error(), "不是合法的整数")
 			},
 		},
 		{
 			name: "日期时间格式非法_触发校验拦截",
-			records: []map[string]interface{}{
+			records: []map[string]any{
 				{
 					"name":      "srv-05",
 					"cpu":       8,
 					"expire_at": "invalid_date_format",
 				},
 			},
-			assertFn: func(t *testing.T, res []map[string]interface{}, err error) {
+			assertFn: func(t *testing.T, res []map[string]any, err error) {
 				require.Error(t, err)
 				assert.Contains(t, err.Error(), "不是合法的日期时间格式")
 			},
@@ -106,7 +106,6 @@ func Test_TableWriter_And_Reader_Flow(t *testing.T) {
 	}
 
 	for _, tc := range testCases {
-		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
 			// 1. 写数据生成 Excel 字节流
 			writer := NewWriter("主机", columns)
@@ -139,7 +138,6 @@ func Test_TableWriter_WriteTemplate(t *testing.T) {
 	}
 
 	for _, tc := range testCases {
-		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
 			writer := NewWriter(tc.sheetName, tc.columns)
 			templateBytes, err := writer.WriteTemplate()

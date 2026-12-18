@@ -73,7 +73,7 @@ func (p *AutoIDPlugin) BeforeInsert(stmt *mongox.Statement) error {
 	}
 
 	v := reflect.ValueOf(stmt.Model)
-	for v.Kind() == reflect.Ptr || v.Kind() == reflect.Interface {
+	for v.Kind() == reflect.Pointer || v.Kind() == reflect.Interface {
 		if v.IsNil() {
 			return nil
 		}

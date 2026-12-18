@@ -31,12 +31,12 @@ func (w *TableWriter) WriteTemplate() ([]byte, error) {
 }
 
 // WriteData 生成包含三层表头、数据记录与下拉验证的完整 Excel 字节流
-func (w *TableWriter) WriteData(records []map[string]interface{}) ([]byte, error) {
+func (w *TableWriter) WriteData(records []map[string]any) ([]byte, error) {
 	return w.render(records)
 }
 
 // render 内部统一渲染入口
-func (w *TableWriter) render(records []map[string]interface{}) ([]byte, error) {
+func (w *TableWriter) render(records []map[string]any) ([]byte, error) {
 	file := excelize.NewFile()
 	defer file.Close()
 
@@ -109,11 +109,11 @@ func (w *TableWriter) writeHeaders(file *excelize.File, h headerRows, styles *St
 }
 
 // writeDataRows 写入数据行与格式化录入区（数据行从第 4 行开始）
-func (w *TableWriter) writeDataRows(file *excelize.File, h headerRows, records []map[string]interface{}, styles *StyleSet) {
+func (w *TableWriter) writeDataRows(file *excelize.File, h headerRows, records []map[string]any, styles *StyleSet) {
 	dataRowCount := len(records)
 	totalRenderRows := computeRenderRows(dataRowCount, records == nil)
 
-	for rIdx := 0; rIdx < totalRenderRows; rIdx++ {
+	for rIdx := range totalRenderRows {
 		excelRow := 4 + rIdx
 		rowStyle := lo.Ternary(rIdx%2 == 0, styles.OddRow, styles.EvenRow)
 
@@ -157,7 +157,7 @@ func (w *TableWriter) writeValidations(file *excelize.File, dataRowCount int) {
 }
 
 // setColumnWidths 根据表头与数据内容自适应计算列宽，消灭"细面条"局促感
-func (w *TableWriter) setColumnWidths(file *excelize.File, h headerRows, records []map[string]interface{}) {
+func (w *TableWriter) setColumnWidths(file *excelize.File, h headerRows, records []map[string]any) {
 	allHeaderRows := [][]string{h.titleRow, h.keyRow, h.constraintRow}
 	// 抽样上限 100 行
 	sample := records[:min(len(records), 100)]
@@ -172,7 +172,7 @@ func (w *TableWriter) setColumnWidths(file *excelize.File, h headerRows, records
 		}))
 
 		// 数据抽样宽度取最大值
-		dataWidth := lo.Max(lo.FilterMap(sample, func(rec map[string]interface{}, _ int) (float64, bool) {
+		dataWidth := lo.Max(lo.FilterMap(sample, func(rec map[string]any, _ int) (float64, bool) {
 			v, ok := rec[col.Key]
 			if !ok || v == nil {
 				return 0, false

@@ -16,7 +16,7 @@ type Field struct {
 }
 
 // GetFields 根据表单规则格式化消息通知卡片字段（只读无副作用）
-func GetFields(rules []Rule, provide uint8, data map[string]interface{}) []Field {
+func GetFields(rules []Rule, provide uint8, data map[string]any) []Field {
 	if len(data) == 0 {
 		return nil
 	}
@@ -32,7 +32,7 @@ func GetFields(rules []Rule, provide uint8, data map[string]interface{}) []Field
 }
 
 // processSystemFields 按规则预设顺序流式生成卡片字段（单次遍历保序，零多余中转）
-func processSystemFields(rules []Rule, data map[string]interface{}) []Field {
+func processSystemFields(rules []Rule, data map[string]any) []Field {
 	var fields []Field
 	handled := make(map[string]struct{}, len(data))
 
@@ -133,7 +133,7 @@ func newLarkField(title, content string) Field {
 }
 
 // processWechatFields 处理企业微信 OA 审批流数据字段
-func processWechatFields(data map[string]interface{}) []Field {
+func processWechatFields(data map[string]any) []Field {
 	oaData, err := wechat.Unmarshal(data)
 	if err != nil {
 		return nil

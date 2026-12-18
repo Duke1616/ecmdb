@@ -3,6 +3,7 @@ package v195
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/Duke1616/ecmdb/cmd/initial/backup"
 	"github.com/Duke1616/ecmdb/cmd/initial/incr"
@@ -76,8 +77,8 @@ func (i *incrV195) Rollback(ctx context.Context) error {
 	backupManager := backup.NewBackupManager(i.App)
 
 	// 精准、原子性自愈。根据 Before 阶段实际备份成功的 BackupID，精准倒序还原每一个被修改过的集合
-	for j := len(cmdbCollections) - 1; j >= 0; j-- {
-		collName := cmdbCollections[j]
+	for _, collName := range slices.Backward(cmdbCollections) {
+
 		backupID, ok := i.backupIDs[collName]
 		if !ok {
 			i.logger.Warn("集合未找到对应的成功备份日志，跳过恢复", elog.String("collection", collName))

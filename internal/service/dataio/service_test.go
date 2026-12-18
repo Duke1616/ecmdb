@@ -51,7 +51,6 @@ func Test_ToExcelColumns(t *testing.T) {
 	}
 
 	for _, tc := range testCases {
-		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
 			cols := toExcelColumns(tc.input)
 			tc.assertFn(t, cols)
@@ -78,7 +77,6 @@ func Test_SortAttributesByPriority(t *testing.T) {
 	}
 
 	for _, tc := range testCases {
-		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
 			sorted := sortAttributesByPriority(tc.input)
 			actual := make([]string, len(sorted))
@@ -108,7 +106,6 @@ func Test_DataIO_ExportTemplateAndImportFlow(t *testing.T) {
 	}
 
 	for _, tc := range testCases {
-		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
 			ctrl := gomock.NewController(t)
 			defer ctrl.Finish()
@@ -126,7 +123,7 @@ func Test_DataIO_ExportTemplateAndImportFlow(t *testing.T) {
 
 			// 使用 excelx 引擎生成真实 Excel 字节流
 			columns := toExcelColumns(tc.attrs)
-			excelBytes, err := excelx.NewWriter("主机", columns).WriteData([]map[string]interface{}{
+			excelBytes, err := excelx.NewWriter("主机", columns).WriteData([]map[string]any{
 				{
 					"name": "web-node-01",
 					"cpu":  16,

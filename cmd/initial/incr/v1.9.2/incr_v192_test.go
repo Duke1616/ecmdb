@@ -117,7 +117,7 @@ func TestBackupCollectionName(t *testing.T) {
 
 func TestBackupDocumentStructure(t *testing.T) {
 	// 测试备份文档结构
-	originalMenu := map[string]interface{}{
+	originalMenu := map[string]any{
 		"id":   123,
 		"name": "测试菜单",
 		"path": "/test",
@@ -127,7 +127,7 @@ func TestBackupDocumentStructure(t *testing.T) {
 	backupTime := int64(1704067200000) // 2024-01-01 12:00:00
 
 	// 模拟备份文档结构
-	backupDoc := map[string]interface{}{
+	backupDoc := map[string]any{
 		"original_id": originalMenu["id"],
 		"version":     version,
 		"backup_time": backupTime,

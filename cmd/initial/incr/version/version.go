@@ -34,10 +34,7 @@ func splitVersion(version string) []string {
 // Compare 比较两个版本号的大小，v1 > v2 返回 true
 func Compare(v1, v2 []int) bool {
 	// 确保两个版本号长度一致，不足的补0
-	maxLen := len(v1)
-	if len(v2) > maxLen {
-		maxLen = len(v2)
-	}
+	maxLen := max(len(v2), len(v1))
 
 	// 补齐长度
 	for len(v1) < maxLen {

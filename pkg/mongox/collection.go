@@ -3,6 +3,7 @@ package mongox
 import (
 	"context"
 	"fmt"
+	"maps"
 	"strings"
 
 	"github.com/Duke1616/eiam/pkg/ctxutil"
@@ -38,7 +39,7 @@ func (c *Collection[T]) Native() *mongo.Collection {
 // ==========================================
 
 // FindOne 查询单条记录，应用生命周期拦截并自动反序列化
-func (c *Collection[T]) FindOne(ctx context.Context, filter interface{}, opts ...*options.FindOneOptions) (*T, error) {
+func (c *Collection[T]) FindOne(ctx context.Context, filter any, opts ...*options.FindOneOptions) (*T, error) {
 	var dest T
 	finalFilter, err := c.applyBeforeFind(ctx, filter, &dest)
 	if err != nil {
@@ -53,7 +54,7 @@ func (c *Collection[T]) FindOne(ctx context.Context, filter interface{}, opts ..
 }
 
 // Find 查询多条记录，应用生命周期拦截并自动转换为强类型切片
-func (c *Collection[T]) Find(ctx context.Context, filter interface{}, opts ...*options.FindOptions) ([]T, error) {
+func (c *Collection[T]) Find(ctx context.Context, filter any, opts ...*options.FindOptions) ([]T, error) {
 	var dest []T
 	finalFilter, err := c.applyBeforeFind(ctx, filter, &dest)
 	if err != nil {
@@ -97,7 +98,7 @@ func (c *Collection[T]) InsertMany(ctx context.Context, docs []*T, opts ...*opti
 		return nil, err
 	}
 
-	interfaceDocs := make([]interface{}, len(docs))
+	interfaceDocs := make([]any, len(docs))
 	for i, d := range docs {
 		interfaceDocs[i] = d
 	}
@@ -105,7 +106,7 @@ func (c *Collection[T]) InsertMany(ctx context.Context, docs []*T, opts ...*opti
 }
 
 // UpdateOne 更新单条文档，自动拦截并追加防越权租户隔离条件
-func (c *Collection[T]) UpdateOne(ctx context.Context, filter interface{}, update interface{}, opts ...*options.UpdateOptions) (*mongo.UpdateResult, error) {
+func (c *Collection[T]) UpdateOne(ctx context.Context, filter any, update any, opts ...*options.UpdateOptions) (*mongo.UpdateResult, error) {
 	stmt := &Statement{
 		CollectionName: c.name,
 		Model:          new(T),
@@ -120,7 +121,7 @@ func (c *Collection[T]) UpdateOne(ctx context.Context, filter interface{}, updat
 }
 
 // UpdateMany 批量更新文档，自动拦截并追加租户隔离条件
-func (c *Collection[T]) UpdateMany(ctx context.Context, filter interface{}, update interface{}, opts ...*options.UpdateOptions) (*mongo.UpdateResult, error) {
+func (c *Collection[T]) UpdateMany(ctx context.Context, filter any, update any, opts ...*options.UpdateOptions) (*mongo.UpdateResult, error) {
 	stmt := &Statement{
 		CollectionName: c.name,
 		Model:          new(T),
@@ -135,7 +136,7 @@ func (c *Collection[T]) UpdateMany(ctx context.Context, filter interface{}, upda
 }
 
 // DeleteOne 删除单条文档，自动拦截并追加写隔离校验
-func (c *Collection[T]) DeleteOne(ctx context.Context, filter interface{}, opts ...*options.DeleteOptions) (*mongo.DeleteResult, error) {
+func (c *Collection[T]) DeleteOne(ctx context.Context, filter any, opts ...*options.DeleteOptions) (*mongo.DeleteResult, error) {
 	stmt := &Statement{
 		CollectionName: c.name,
 		Model:          new(T),
@@ -149,7 +150,7 @@ func (c *Collection[T]) DeleteOne(ctx context.Context, filter interface{}, opts 
 }
 
 // DeleteMany 批量删除文档，自动拦截并追加写隔离校验
-func (c *Collection[T]) DeleteMany(ctx context.Context, filter interface{}, opts ...*options.DeleteOptions) (*mongo.DeleteResult, error) {
+func (c *Collection[T]) DeleteMany(ctx context.Context, filter any, opts ...*options.DeleteOptions) (*mongo.DeleteResult, error) {
 	stmt := &Statement{
 		CollectionName: c.name,
 		Model:          new(T),
@@ -163,7 +164,7 @@ func (c *Collection[T]) DeleteMany(ctx context.Context, filter interface{}, opts
 }
 
 // CountDocuments 统计文档数量，自动触发 BeforeFinder 拦截
-func (c *Collection[T]) CountDocuments(ctx context.Context, filter interface{}, opts ...*options.CountOptions) (int64, error) {
+func (c *Collection[T]) CountDocuments(ctx context.Context, filter any, opts ...*options.CountOptions) (int64, error) {
 	finalFilter, err := c.applyBeforeFind(ctx, filter, nil)
 	if err != nil {
 		return 0, err
@@ -172,7 +173,7 @@ func (c *Collection[T]) CountDocuments(ctx context.Context, filter interface{}, 
 }
 
 // Distinct 获取去重字段集，自动拦截查询并追加租户隔离
-func (c *Collection[T]) Distinct(ctx context.Context, fieldName string, filter interface{}, opts ...*options.DistinctOptions) ([]interface{}, error) {
+func (c *Collection[T]) Distinct(ctx context.Context, fieldName string, filter any, opts ...*options.DistinctOptions) ([]any, error) {
 	finalFilter, err := c.applyBeforeFind(ctx, filter, nil)
 	if err != nil {
 		return nil, err
@@ -336,7 +337,7 @@ func (c *Collection[T]) BulkWrite(ctx context.Context, models []mongo.WriteModel
 // 插件生命周期辅助方法
 // ==========================================
 
-func (c *Collection[T]) applyBeforeFind(ctx context.Context, filter interface{}, dest interface{}) (bson.M, error) {
+func (c *Collection[T]) applyBeforeFind(ctx context.Context, filter any, dest any) (bson.M, error) {
 	model := dest
 	if model == nil {
 		model = new(T)
@@ -353,17 +354,14 @@ func (c *Collection[T]) applyBeforeFind(ctx context.Context, filter interface{},
 	return stmt.Filter, nil
 }
 
-
-func toFilterMap(filter interface{}) bson.M {
+func toFilterMap(filter any) bson.M {
 	if filter == nil {
 		return bson.M{}
 	}
 	if m, ok := filter.(bson.M); ok {
 		// 浅拷贝外部传入的 bson.M，防止中间件原地修改外部 map 引发并发竞争或多次调用套娃
 		cloned := make(bson.M, len(m))
-		for k, v := range m {
-			cloned[k] = v
-		}
+		maps.Copy(cloned, m)
 		return cloned
 	}
 	byteData, err := bson.Marshal(filter)
@@ -442,7 +440,7 @@ func SyncIndexes(ctx context.Context, col *mongo.Collection, expected []mongo.In
 }
 
 // generateIndexName 根据 bson.D 键定义生成默认的索引名
-func generateIndexName(keys interface{}) string {
+func generateIndexName(keys any) string {
 	if keys == nil {
 		return ""
 	}

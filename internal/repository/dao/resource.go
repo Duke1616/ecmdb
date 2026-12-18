@@ -31,7 +31,7 @@ type ResourceDAO interface {
 	CountByModelUid(ctx context.Context, modelUid string) (int64, error)
 
 	// SetCustomField 设置指定资产的自定义字段值
-	SetCustomField(ctx context.Context, id int64, field string, data interface{}) (int64, error)
+	SetCustomField(ctx context.Context, id int64, field string, data any) (int64, error)
 
 	// ListResourcesByIds 根据 ID 列表批量查询资产
 	ListResourcesByIds(ctx context.Context, fields []string, ids []int64) ([]Resource, error)
@@ -134,7 +134,7 @@ func (dao *resourceDAO) BatchUpdateResources(ctx context.Context, resources []Re
 	return result.ModifiedCount, nil
 }
 
-func (dao *resourceDAO) SetCustomField(ctx context.Context, id int64, field string, data interface{}) (int64, error) {
+func (dao *resourceDAO) SetCustomField(ctx context.Context, id int64, field string, data any) (int64, error) {
 	updateDoc := bson.M{
 		"$set": bson.M{
 			field:   data,

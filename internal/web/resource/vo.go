@@ -21,9 +21,9 @@ type DetailResourceReq struct {
 }
 
 type SetCustomFieldReq struct {
-	Id    int64       `json:"id"`
-	Field string      `json:"field"`
-	Data  interface{} `json:"data"`
+	Id    int64  `json:"id"`
+	Field string `json:"field"`
+	Data  any    `json:"data"`
 }
 
 type Page struct {

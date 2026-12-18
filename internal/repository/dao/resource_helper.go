@@ -3,6 +3,7 @@ package dao
 import (
 	"context"
 	"fmt"
+	"maps"
 	"strings"
 
 	"github.com/Duke1616/ecmdb/internal/domain"
@@ -39,9 +40,7 @@ func (dao *resourceDAO) buildUpdateDoc(data mongox.MapStr, utime int64) bson.M {
 	updateDoc := bson.M{
 		"utime": utime,
 	}
-	for k, v := range data {
-		updateDoc[k] = v
-	}
+	maps.Copy(updateDoc, data)
 	return updateDoc
 }
 
@@ -56,7 +55,7 @@ func dedupeResourcesByUniqueKey(resources []Resource) ([]resourceUniqueKey, map[
 }
 
 func (dao *resourceDAO) findExistingResourceKeys(ctx context.Context, keys []resourceUniqueKey) (map[resourceUniqueKey]struct{}, error) {
-	existingDocs, err := dao.coll.Find(ctx, bson.M{"$or": lo.Map(keys, func(key resourceUniqueKey, _ int) interface{} {
+	existingDocs, err := dao.coll.Find(ctx, bson.M{"$or": lo.Map(keys, func(key resourceUniqueKey, _ int) any {
 		return key.filter()
 	})}, &options.FindOptions{
 		Projection: bson.M{"model_uid": 1, "name": 1, "_id": 0},
@@ -158,7 +157,7 @@ func (dao *resourceDAO) buildExcludeAndFilterBson(modelUid string, ids []int64, 
 }
 
 // combineFilters 合并基础模型条件与多组 AND/OR 过滤条件，避免查询树组装逻辑冗余
-func (dao *resourceDAO) combineFilters(baseFilter bson.M, orConditions []bson.M) interface{} {
+func (dao *resourceDAO) combineFilters(baseFilter bson.M, orConditions []bson.M) any {
 	if len(orConditions) == 0 {
 		return baseFilter
 	}

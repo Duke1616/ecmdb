@@ -22,7 +22,7 @@ type ResourceRepository interface {
 	TotalByModelUid(ctx context.Context, modelUid string) (int64, error)
 
 	// SetCustomField 设置指定资产的自定义字段值
-	SetCustomField(ctx context.Context, id int64, field string, data interface{}) (int64, error)
+	SetCustomField(ctx context.Context, id int64, field string, data any) (int64, error)
 
 	// UnsetCustomField 抹除指定模型下所有资产的自定义字段（平铺键）
 	UnsetCustomField(ctx context.Context, modelUid string, fieldUid string) (int64, error)
@@ -96,7 +96,7 @@ func (repo *resourceRepository) BatchUpdateResources(ctx context.Context, resour
 	}))
 }
 
-func (repo *resourceRepository) SetCustomField(ctx context.Context, id int64, field string, data interface{}) (int64, error) {
+func (repo *resourceRepository) SetCustomField(ctx context.Context, id int64, field string, data any) (int64, error) {
 	return repo.dao.SetCustomField(ctx, id, field, data)
 }
 

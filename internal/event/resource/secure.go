@@ -94,11 +94,9 @@ func (c *FieldSecureAttrChangeConsumer) Process(ctx context.Context, evt domain.
 	ch := chAny.(chan secureTask)
 
 	if !loaded {
-		c.wg.Add(1)
-		go func() {
-			defer c.wg.Done()
+		c.wg.Go(func() {
 			c.runWorker(c.rootCtx, key, ch)
-		}()
+		})
 	}
 
 	task := secureTask{
@@ -172,7 +170,7 @@ func (c *FieldSecureAttrChangeConsumer) handleEvent(ctx context.Context, evt dom
 	var offset int64 = 0
 	const maxLoops = 5000 // 看门狗防护，防止极端异常脏数据导致永久死循环
 
-	for loop := 0; loop < maxLoops; loop++ {
+	for range maxLoops {
 		select {
 		case <-ctx.Done():
 			return ctx.Err()

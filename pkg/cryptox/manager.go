@@ -2,6 +2,7 @@ package cryptox
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -32,10 +33,8 @@ func (m *CryptoManager) Register(version string, algo Crypto) *CryptoManager {
 // WithLegacyAlgo 设置单个历史兼容算法版本（老数据没加 ENC: 前缀时使用）
 func (m *CryptoManager) WithLegacyAlgo(version string) *CryptoManager {
 	if version != "" {
-		for _, registered := range m.legacyVers {
-			if registered == version {
-				return m
-			}
+		if slices.Contains(m.legacyVers, version) {
+			return m
 		}
 		m.legacyVers = append(m.legacyVers, version)
 	}

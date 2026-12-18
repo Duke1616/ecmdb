@@ -119,7 +119,7 @@ func (m *Mongo) InsertManyWithAutoID(ctx context.Context, collectionName string,
 		return nil, err
 	}
 
-	interfaceDocs := make([]interface{}, len(docs))
+	interfaceDocs := make([]any, len(docs))
 	for i, doc := range docs {
 		if doc.GetID() == 0 {
 			doc.SetID(startID + int64(i))
@@ -131,5 +131,4 @@ func (m *Mongo) InsertManyWithAutoID(ctx context.Context, collectionName string,
 }
 
 // MapStr 兼容 map[string]interface{}
-type MapStr map[string]interface{}
-
+type MapStr map[string]any

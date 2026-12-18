@@ -243,14 +243,14 @@ func setFieldValue(dst reflect.Value, value any) error {
 // ── 反射工具函数 ─────────────────────────────────────────────────────────────
 
 func peelType(t reflect.Type) reflect.Type {
-	for t.Kind() == reflect.Ptr {
+	for t.Kind() == reflect.Pointer {
 		t = t.Elem()
 	}
 	return t
 }
 
 func peelValue(v reflect.Value) reflect.Value {
-	for v.Kind() == reflect.Ptr {
+	for v.Kind() == reflect.Pointer {
 		if v.IsNil() && v.CanSet() {
 			v.Set(reflect.New(v.Type().Elem()))
 		}

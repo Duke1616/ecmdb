@@ -27,8 +27,8 @@ type Workflow struct {
 }
 
 type LogicFlow struct {
-	Edges []map[string]interface{} `bson:"edges"`
-	Nodes []map[string]interface{} `bson:"nodes"`
+	Edges []map[string]any `bson:"edges"`
+	Nodes []map[string]any `bson:"nodes"`
 }
 
 type Snapshot struct {
@@ -174,7 +174,7 @@ func (i *incrV194) createMissingSnapshots(ctx context.Context, candidates []Snap
 	}
 
 	// 过滤出真正需要插入的
-	toInsert := slice.FilterMap(candidates, func(idx int, src Snapshot) (interface{}, bool) {
+	toInsert := slice.FilterMap(candidates, func(idx int, src Snapshot) (any, bool) {
 		key := fmt.Sprintf("%d-%d", src.ProcessID, src.ProcessVersion)
 		if existingMap[key] {
 			return nil, false

@@ -12,9 +12,9 @@ import (
 func Test_ToFilterMap_Isolation(t *testing.T) {
 	testCases := []struct {
 		name     string
-		input    interface{}
+		input    any
 		modify   func(cloned bson.M)
-		assertFn func(t *testing.T, orig interface{})
+		assertFn func(t *testing.T, orig any)
 	}{
 		{
 			name:  "克隆隔离_修改新map不污染原始bson.M",
@@ -23,7 +23,7 @@ func Test_ToFilterMap_Isolation(t *testing.T) {
 				cloned["status"] = "inactive"
 				cloned["new_field"] = "new_value"
 			},
-			assertFn: func(t *testing.T, orig interface{}) {
+			assertFn: func(t *testing.T, orig any) {
 				m := orig.(bson.M)
 				assert.Equal(t, "active", m["status"])
 				_, exists := m["new_field"]
@@ -36,14 +36,13 @@ func Test_ToFilterMap_Isolation(t *testing.T) {
 			modify: func(cloned bson.M) {
 				cloned["key"] = "val"
 			},
-			assertFn: func(t *testing.T, orig interface{}) {
+			assertFn: func(t *testing.T, orig any) {
 				assert.Nil(t, orig)
 			},
 		},
 	}
 
 	for _, tc := range testCases {
-		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
 			cloned := toFilterMap(tc.input)
 			tc.modify(cloned)
@@ -105,7 +104,6 @@ func Test_TryMergeTenantID(t *testing.T) {
 	}
 
 	for _, tc := range testCases {
-		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
 			merged := col.tryMergeTenantID(tc.pipeline, tc.tenantID)
 			assert.Equal(t, tc.wantMerged, merged)
@@ -119,7 +117,7 @@ func Test_TryMergeTenantID(t *testing.T) {
 func Test_GenerateIndexName(t *testing.T) {
 	testCases := []struct {
 		name string
-		keys interface{}
+		keys any
 		want string
 	}{
 		{
@@ -135,7 +133,6 @@ func Test_GenerateIndexName(t *testing.T) {
 	}
 
 	for _, tc := range testCases {
-		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
 			assert.Equal(t, tc.want, generateIndexName(tc.keys))
 		})
@@ -160,7 +157,6 @@ func Test_Aggregate_FailClosed(t *testing.T) {
 	}
 
 	for _, tc := range testCases {
-		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := col.Aggregate(tc.ctx, tc.pipeline)
 			assert.ErrorIs(t, err, tc.wantErr)

@@ -55,7 +55,7 @@ func (s *dataIOService) Import(ctx context.Context, modelUID string, fileData []
 	}
 
 	// 4. 将反序列化后的纯数据记录组装为领域实体
-	resources := lo.Map(records, func(rec map[string]interface{}, _ int) domain.Resource {
+	resources := lo.Map(records, func(rec map[string]any, _ int) domain.Resource {
 		return domain.Resource{
 			ModelUID: modelUID,
 			Data:     rec,
@@ -104,7 +104,7 @@ func (s *dataIOService) Export(ctx context.Context, req ExportParams) ([]byte, e
 	// 5. 分页循环检索符合条件的全量资产（批次由 100 增至 500，预分配切片容量并直接收集 Data 消除双倍内存）
 	const exportBatchSize = 500
 	var (
-		records []map[string]interface{}
+		records []map[string]any
 		offset  = int64(0)
 	)
 
@@ -118,7 +118,7 @@ func (s *dataIOService) Export(ctx context.Context, req ExportParams) ([]byte, e
 
 		// 首次获取 total 后预分配容量，彻底消除切片反复扩容与重分配
 		if records == nil {
-			records = make([]map[string]interface{}, 0, total)
+			records = make([]map[string]any, 0, total)
 		}
 
 		for _, r := range resources {

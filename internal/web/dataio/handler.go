@@ -61,7 +61,6 @@ func (h *Handler) Export(ctx *ginx.Context, req ExportReq) (ginx.Result, error) 
 		}
 	})
 
-
 	params := service.ExportParams{
 		ModelUID:     req.ModelUID,
 		Scope:        req.Scope.String(),
@@ -111,7 +110,6 @@ func (h *Handler) ExportTemplate(ctx *ginx.Context) (ginx.Result, error) {
 		return systemErrorResult, err
 	}
 
-
 	// 设置 HTTP 响应头,直接返回 Excel 文件
 	ctx.Header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 	ctx.Header("Content-Disposition", "attachment; filename="+modelUid+"_template.xlsx")
@@ -140,9 +138,8 @@ func (h *Handler) Import(ctx *ginx.Context, req ImportReq) (ginx.Result, error) 
 
 	return ginx.Result{
 		Msg: "导入成功",
-		Data: map[string]interface{}{
+		Data: map[string]any{
 			"imported_count": importedCount,
 		},
 	}, nil
 }
-

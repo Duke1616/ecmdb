@@ -7,18 +7,18 @@ import (
 )
 
 type Rule struct {
-	Type         string                 `json:"type"`
-	Field        string                 `json:"field"`
-	Title        string                 `json:"title"`
-	Style        map[string]interface{} `json:"style"`
-	NotifyHidden bool                   `json:"notify_hidden"`
-	Children     []Rule                 `json:"children"`
-	Options      []Options              `json:"options"`
+	Type         string         `json:"type"`
+	Field        string         `json:"field"`
+	Title        string         `json:"title"`
+	Style        map[string]any `json:"style"`
+	NotifyHidden bool           `json:"notify_hidden"`
+	Children     []Rule         `json:"children"`
+	Options      []Options      `json:"options"`
 }
 
 type Options struct {
-	Label string      `json:"label"`
-	Value interface{} `json:"value"`
+	Label string `json:"label"`
+	Value any    `json:"value"`
 }
 
 type Rules []Rule
@@ -65,7 +65,7 @@ func FlattenRules(rules []Rule) []Rule {
 }
 
 // ParseRules 解析模版字段（兼顾兼容 string, []byte, map 或切片输入）
-func ParseRules(ruleData interface{}) ([]Rule, error) {
+func ParseRules(ruleData any) ([]Rule, error) {
 	if ruleData == nil {
 		return nil, nil
 	}
@@ -75,7 +75,7 @@ func ParseRules(ruleData interface{}) ([]Rule, error) {
 		ruleData = []byte(str)
 	}
 	if rawBytes, ok := ruleData.([]byte); ok {
-		var unmarshaled interface{}
+		var unmarshaled any
 		if err := json.Unmarshal(rawBytes, &unmarshaled); err != nil {
 			return nil, err
 		}
@@ -104,6 +104,6 @@ const (
 )
 
 type Data struct {
-	Provide   uint8                  `json:"provide"`
-	OrderData map[string]interface{} `json:"order_data"`
+	Provide   uint8          `json:"provide"`
+	OrderData map[string]any `json:"order_data"`
 }

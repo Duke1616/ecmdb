@@ -19,7 +19,7 @@ func TestRule(t *testing.T) {
 	assert.Len(t, result, 5)
 
 	// 同时验证传统 interface{} 解析
-	var rules interface{}
+	var rules any
 	err = json.Unmarshal(data, &rules)
 	assert.NoError(t, err)
 
@@ -37,7 +37,7 @@ func TestField(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Len(t, result, 5)
 
-	inputData := map[string]interface{}{
+	inputData := map[string]any{
 		"assets":      []string{"7601628b-3567-472e-af13-4f2c6ad631c4", "b6d7171f-84b1-4778-9f9c-0960cb7b1d42"},
 		"environment": "internal",
 		"purpose":     "为了荣耀",
@@ -60,14 +60,14 @@ func TestField(t *testing.T) {
 }
 
 func TestFilterNotifyHidden(t *testing.T) {
-	rules := []map[string]interface{}{
+	rules := []map[string]any{
 		{
 			"type": "input", "field": "password", "title": "密码",
 			"notify_hidden": true,
 		},
 		{
 			"type": "input", "field": "token", "title": "令牌",
-			"style": map[string]interface{}{"notify_display": "false"},
+			"style": map[string]any{"notify_display": "false"},
 		},
 		{
 			"type": "input", "field": "username", "title": "用户名",
@@ -81,7 +81,7 @@ func TestFilterNotifyHidden(t *testing.T) {
 	assert.True(t, result[0].NotifyHidden)
 	assert.False(t, result[2].NotifyHidden)
 
-	data := map[string]interface{}{
+	data := map[string]any{
 		"password": "secret_password",
 		"token":    "secret_token",
 		"username": "admin",
@@ -106,7 +106,7 @@ func TestFieldOrdering(t *testing.T) {
 		{Field: "a_field", Title: "第一个字段"},
 	}
 
-	data := map[string]interface{}{
+	data := map[string]any{
 		"a_field": "val_a",
 		"b_field": "val_b",
 		"c_extra": "val_extra",

@@ -82,9 +82,9 @@ type Condition struct {
 
 // FilterCondition 筛选条件
 type FilterCondition struct {
-	FieldUID string      `json:"field_uid"`
-	Operator Operator    `json:"operator"`
-	Value    interface{} `json:"value"`
+	FieldUID string   `json:"field_uid"`
+	Operator Operator `json:"operator"`
+	Value    any      `json:"value"`
 }
 
 // FilterGroup 筛选条件组 (组内 AND)

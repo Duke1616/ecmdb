@@ -36,9 +36,9 @@ func (s ExportScope) String() string {
 
 // ExportFilterCondition 导出筛选条件
 type ExportFilterCondition struct {
-	FieldUID string      `json:"field_uid"`
-	Operator string      `json:"operator"`
-	Value    interface{} `json:"value"`
+	FieldUID string `json:"field_uid"`
+	Operator string `json:"operator"`
+	Value    any    `json:"value"`
 }
 
 // ExportFilterGroup 导出筛选条件组 (组内 AND)

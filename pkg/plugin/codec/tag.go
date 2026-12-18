@@ -140,7 +140,7 @@ func isReservedTagKeyword(word string) bool {
 // fallbackFieldKey 当未在 plugin tag 显式声明名称时，优先回退为 json tag 名称，否则取首字母小写的 Go 字段名
 func fallbackFieldKey(field reflect.StructField) string {
 	if raw := field.Tag.Get("json"); raw != "" {
-		name := strings.Split(raw, ",")[0]
+		name, _, _ := strings.Cut(raw, ",")
 		if name != "" && name != "-" {
 			return name
 		}

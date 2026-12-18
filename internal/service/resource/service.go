@@ -35,7 +35,7 @@ type Service interface {
 	CountByModelUid(ctx context.Context, modelUid string) (int64, error)
 
 	// SetCustomField 变更指定字段的数据
-	SetCustomField(ctx context.Context, id int64, field string, data interface{}) (int64, error)
+	SetCustomField(ctx context.Context, id int64, field string, data any) (int64, error)
 
 	// UnsetCustomField 抹除指定模型下所有资产的自定义字段
 	UnsetCustomField(ctx context.Context, modelUid string, fieldUid string) (int64, error)
@@ -141,7 +141,7 @@ func (s *service) BatchUpdateResources(ctx context.Context, resources []domain.R
 	return s.repo.BatchUpdateResources(ctx, encryptedRs)
 }
 
-func (s *service) SetCustomField(ctx context.Context, id int64, field string, data interface{}) (int64, error) {
+func (s *service) SetCustomField(ctx context.Context, id int64, field string, data any) (int64, error) {
 	return s.repo.SetCustomField(ctx, id, field, data)
 }
 
@@ -373,7 +373,6 @@ func (s *service) AdminSearchStructure(ctx context.Context, text string) (domain
 		Personals:     personals,
 	}, nil
 }
-
 
 // resolveTenantType 判定租户空间类型：
 // TenantID == SystemTenantID (1) 为系统空间，

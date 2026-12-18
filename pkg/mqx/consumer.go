@@ -36,11 +36,9 @@ func (c *Consumer) Start(ctx context.Context, consumeFunc ConsumeFunc) error {
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
-	c.wg.Add(1)
-	go func() {
-		defer c.wg.Done()
+	c.wg.Go(func() {
 		c.consume(ctx, consumeFunc)
-	}()
+	})
 	return nil
 }
 

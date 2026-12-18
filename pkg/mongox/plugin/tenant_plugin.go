@@ -3,6 +3,7 @@ package plugin
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"reflect"
 	"strconv"
 	"strings"
@@ -134,9 +135,7 @@ func (p *TenantPlugin) buildFindFilter(ctx context.Context, conf SharedConfig, t
 		}
 
 		systemCond := bson.M{p.tenantField: p.systemTenantID}
-		for k, v := range conf.Condition {
-			systemCond[k] = v
-		}
+		maps.Copy(systemCond, conf.Condition)
 
 		return bson.M{
 			"$or": []bson.M{
@@ -175,16 +174,16 @@ func (p *TenantPlugin) BeforeInsert(stmt *mongox.Statement) error {
 // 内部反射解析与填充逻辑
 // ==========================================
 
-func (p *TenantPlugin) getSharedConfig(model interface{}) SharedConfig {
+func (p *TenantPlugin) getSharedConfig(model any) SharedConfig {
 	if model == nil {
 		return SharedConfig{}
 	}
 
 	t := reflect.TypeOf(model)
-	for t.Kind() == reflect.Ptr || t.Kind() == reflect.Slice {
+	for t.Kind() == reflect.Pointer || t.Kind() == reflect.Slice {
 		t = t.Elem()
 	}
-	for t.Kind() == reflect.Ptr {
+	for t.Kind() == reflect.Pointer {
 		t = t.Elem()
 	}
 	if t.Kind() != reflect.Struct {
@@ -236,7 +235,7 @@ func (p *TenantPlugin) parseEiamTag(tag string) SharedConfig {
 	return conf
 }
 
-func (p *TenantPlugin) setTenantIDValue(model interface{}, tenantID int64) {
+func (p *TenantPlugin) setTenantIDValue(model any, tenantID int64) {
 	if model == nil {
 		return
 	}
@@ -245,7 +244,7 @@ func (p *TenantPlugin) setTenantIDValue(model interface{}, tenantID int64) {
 }
 
 func (p *TenantPlugin) reflectAndSet(v reflect.Value, tenantID int64) {
-	for v.Kind() == reflect.Ptr || v.Kind() == reflect.Interface {
+	for v.Kind() == reflect.Pointer || v.Kind() == reflect.Interface {
 		if v.IsNil() {
 			return
 		}
@@ -308,7 +307,7 @@ func parseCondition(condStr string) bson.M {
 		}
 	}
 	// 2. 降级使用逗号分隔的名值对解析（如 "is_public=true,status=1"）
-	for _, pair := range strings.Split(condStr, ",") {
+	for pair := range strings.SplitSeq(condStr, ",") {
 		kv := strings.SplitN(pair, "=", 2)
 		if len(kv) != 2 {
 			continue
@@ -340,9 +339,7 @@ func injectConditions(filter bson.M, cond bson.M) {
 	}
 	// 1. 若原 filter 为空，直接注入所有多租户条件
 	if len(filter) == 0 {
-		for k, v := range cond {
-			filter[k] = v
-		}
+		maps.Copy(filter, cond)
 		return
 	}
 
@@ -352,7 +349,7 @@ func injectConditions(filter bson.M, cond bson.M) {
 			filter["$and"] = append(slice, cond)
 			return
 		}
-		if slice, yes := andSlice.([]interface{}); yes {
+		if slice, yes := andSlice.([]any); yes {
 			filter["$and"] = append(slice, cond)
 			return
 		}

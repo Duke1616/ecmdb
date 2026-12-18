@@ -15,7 +15,7 @@ import (
 
 // coercer 类型转换策略函数签名
 // raw: 原始字符串（含空格，用于错误信息）; trimmed: 已 TrimSpace 的值; col / lineNum 用于构造定位错误
-type coercer func(raw, trimmed string, col Column, lineNum int) (interface{}, error)
+type coercer func(raw, trimmed string, col Column, lineNum int) (any, error)
 
 // coercerRegistry 类型 → 转换策略注册表
 // 遵循开闭原则：扩展新类型只需在此注册，核心调度逻辑 coerce() 永不改动
@@ -48,7 +48,7 @@ var dateTimeFormats = []string{
 	"2006/01/02",
 }
 
-func coerceDateTime(raw, val string, col Column, lineNum int) (interface{}, error) {
+func coerceDateTime(raw, val string, col Column, lineNum int) (any, error) {
 	// 1. 先尝试是否为 Excel 内部日期浮点序列号
 	if f, err := strconv.ParseFloat(val, 64); err == nil && f > 0 && f < 2958465 {
 		if t, err := excelize.ExcelDateToTime(f, false); err == nil {
@@ -69,7 +69,7 @@ func coerceDateTime(raw, val string, col Column, lineNum int) (interface{}, erro
 	return nil, fmt.Errorf("第 %d 行: 字段【%s(%s)】值 '%s' 不是合法的日期时间格式(建议格式: YYYY-MM-DD HH:mm:ss)", lineNum, col.Title, col.Key, raw)
 }
 
-func coerceInt(raw, val string, col Column, lineNum int) (interface{}, error) {
+func coerceInt(raw, val string, col Column, lineNum int) (any, error) {
 	v, err := strconv.ParseInt(val, 10, 64)
 	if err != nil {
 		return nil, fmt.Errorf("第 %d 行: 字段【%s(%s)】值 '%s' 不是合法的整数", lineNum, col.Title, col.Key, raw)
@@ -77,7 +77,7 @@ func coerceInt(raw, val string, col Column, lineNum int) (interface{}, error) {
 	return v, nil
 }
 
-func coerceFloat(raw, val string, col Column, lineNum int) (interface{}, error) {
+func coerceFloat(raw, val string, col Column, lineNum int) (any, error) {
 	v, err := strconv.ParseFloat(val, 64)
 	if err != nil {
 		return nil, fmt.Errorf("第 %d 行: 字段【%s(%s)】值 '%s' 不是合法的浮点数", lineNum, col.Title, col.Key, raw)
@@ -85,7 +85,7 @@ func coerceFloat(raw, val string, col Column, lineNum int) (interface{}, error) 
 	return v, nil
 }
 
-func coerceBool(raw, val string, col Column, lineNum int) (interface{}, error) {
+func coerceBool(raw, val string, col Column, lineNum int) (any, error) {
 	switch strings.ToLower(val) {
 	case "true", "是", "1", "yes", "y":
 		return true, nil
@@ -96,7 +96,7 @@ func coerceBool(raw, val string, col Column, lineNum int) (interface{}, error) {
 	}
 }
 
-func coerceEnum(raw, val string, col Column, lineNum int) (interface{}, error) {
+func coerceEnum(raw, val string, col Column, lineNum int) (any, error) {
 	if len(col.Options) > 0 && !lo.Contains(col.Options, val) {
 		return nil, fmt.Errorf("第 %d 行: 字段【%s(%s)】值 '%s' 不在允许的预设选项列表中 %v", lineNum, col.Title, col.Key, raw, col.Options)
 	}
@@ -118,7 +118,7 @@ func NewReader(columns []Column) *TableReader {
 }
 
 // Read 从 Excel 二进制流中按三层表头契约解析数据行，返回强类型校验后的记录集
-func (r *TableReader) Read(fileData []byte) ([]map[string]interface{}, error) {
+func (r *TableReader) Read(fileData []byte) ([]map[string]any, error) {
 	rows, err := r.loadRows(fileData)
 	if err != nil {
 		return nil, err
@@ -173,9 +173,9 @@ func (r *TableReader) buildColIndexMap(keyRow []string) (map[int]Column, error) 
 }
 
 // parseDataRows 逐行解析数据（第 4 行起），收集校验错误后统一报告
-func (r *TableReader) parseDataRows(dataRows [][]string, colIndexMap map[int]Column) ([]map[string]interface{}, error) {
+func (r *TableReader) parseDataRows(dataRows [][]string, colIndexMap map[int]Column) ([]map[string]any, error) {
 	var (
-		records   []map[string]interface{}
+		records   []map[string]any
 		parseErrs []error
 	)
 
@@ -198,8 +198,8 @@ func (r *TableReader) parseDataRows(dataRows [][]string, colIndexMap map[int]Col
 }
 
 // parseRow 解析单行数据：执行类型转换、必填校验，返回记录、是否有内容标记与行级错误列表
-func (r *TableReader) parseRow(row []string, colIndexMap map[int]Column, lineNum int) (map[string]interface{}, bool, []error) {
-	record := make(map[string]interface{}, len(colIndexMap))
+func (r *TableReader) parseRow(row []string, colIndexMap map[int]Column, lineNum int) (map[string]any, bool, []error) {
+	record := make(map[string]any, len(colIndexMap))
 	var errs []error
 	hasContent := false
 
@@ -231,7 +231,7 @@ func (r *TableReader) parseRow(row []string, colIndexMap map[int]Column, lineNum
 
 // coerce 单元格值调度入口：按字段类型从注册表中查找对应策略函数执行转换
 // 未注册的类型（如 string）直接返回字符串原值
-func coerce(raw string, col Column, lineNum int) (interface{}, error) {
+func coerce(raw string, col Column, lineNum int) (any, error) {
 	trimmed := strings.TrimSpace(raw)
 
 	if trimmed == "" {
@@ -254,7 +254,7 @@ func aggregateErrors(errs []error) error {
 	sb.WriteString(fmt.Sprintf("Excel 数据校验失败（共发现 %d 处错误）:\n", len(errs)))
 
 	reportCount := min(len(errs), maxReport)
-	for i := 0; i < reportCount; i++ {
+	for i := range reportCount {
 		sb.WriteString(fmt.Sprintf("  - %s\n", errs[i].Error()))
 	}
 	if len(errs) > maxReport {

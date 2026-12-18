@@ -60,7 +60,6 @@ func Test_TenantPlugin_ParseCondition(t *testing.T) {
 	}
 
 	for _, tc := range testCases {
-		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
 			cond := parseCondition(tc.condStr)
 			tc.assertFn(t, cond)
@@ -115,7 +114,6 @@ func Test_TenantPlugin_BuildFindFilter(t *testing.T) {
 	}
 
 	for _, tc := range testCases {
-		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
 			filter := p.buildFindFilter(ctx, tc.conf, tc.tid)
 			tc.assertFn(t, filter)
@@ -181,7 +179,6 @@ func Test_TenantPlugin_Lifecycle(t *testing.T) {
 	}
 
 	for _, tc := range testCases {
-		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
 			err := p.BeforeFind(tc.stmt)
 			tc.assertFn(t, tc.stmt, err)

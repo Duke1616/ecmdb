@@ -10,7 +10,6 @@ import (
 	"github.com/samber/lo"
 )
 
-
 type Attribute struct {
 	ID        int64
 	GroupId   int64
@@ -24,7 +23,7 @@ type Attribute struct {
 	Link      bool
 	Index     int64
 	SortKey   int64 // 拖拽排序键（稀疏索引）
-	Option    interface{}
+	Option    any
 	Version   int64
 	Builtin   bool
 }
@@ -78,7 +77,7 @@ func (a *Attribute) GetOptionStrings() []string {
 			}
 		}
 		return result
-	case []interface{}:
+	case []any:
 		result := make([]string, 0, len(opts))
 		for _, opt := range opts {
 			str := strings.TrimSpace(fmt.Sprint(opt))
@@ -171,4 +170,3 @@ func ResolveDisplayFields(attrs []Attribute) []Attribute {
 
 	return lo.Subset(candidates, 0, defaultDisplayLimit)
 }
-

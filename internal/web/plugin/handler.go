@@ -1,6 +1,7 @@
 package web
 
 import (
+	"maps"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
@@ -79,7 +80,6 @@ func (h *Handler) PrivateRoutes(server *gin.Engine) {
 		Bind(ginx.B[pluginx.ResolveRequest](h.ResolveAction)),
 	)
 }
-
 
 func (h *Handler) ListPlugins(ctx *ginx.Context) (ginx.Result, error) {
 	items, err := h.svc.ListPlugins(ctx.Context)
@@ -305,9 +305,7 @@ func applyActionRuntime(spec *pluginx.ActionRuntimeSpec, props map[string]any, p
 }
 
 func mergeRuntimeProps(target map[string]any, source map[string]any) {
-	for key, value := range source {
-		target[key] = value
-	}
+	maps.Copy(target, source)
 }
 
 func pluginGlobalName(pluginID string) string {
@@ -373,4 +371,3 @@ func (h *Handler) ProxyToPlugin(ctx *gin.Context) {
 	// 4. 执行反向代理
 	proxy.ServeHTTP(ctx.Writer, ctx.Request)
 }
-

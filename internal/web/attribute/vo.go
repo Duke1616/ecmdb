@@ -5,17 +5,17 @@ import (
 )
 
 type CreateAttributeReq struct {
-	GroupId   int64       `json:"group_id" binding:"required,gt=0"`
-	FieldUid  string      `json:"field_uid" binding:"required"`
-	ModelUid  string      `json:"model_uid" binding:"required"`
-	FieldName string      `json:"field_name" binding:"required"`
-	FieldType string      `json:"field_type" binding:"required"`
-	Secure    bool        `json:"secure"`
-	Required  bool        `json:"required"`
-	Link      bool        `json:"link"`
-	Option    interface{} `json:"option"`
-	Index     int64       `json:"index"`
-	SortKey   int64       `json:"sort_key"`
+	GroupId   int64  `json:"group_id" binding:"required,gt=0"`
+	FieldUid  string `json:"field_uid" binding:"required"`
+	ModelUid  string `json:"model_uid" binding:"required"`
+	FieldName string `json:"field_name" binding:"required"`
+	FieldType string `json:"field_type" binding:"required"`
+	Secure    bool   `json:"secure"`
+	Required  bool   `json:"required"`
+	Link      bool   `json:"link"`
+	Option    any    `json:"option"`
+	Index     int64  `json:"index"`
+	SortKey   int64  `json:"sort_key"`
 }
 
 type CreateAttributeGroup struct {
@@ -48,15 +48,15 @@ type DeleteAttributeReq struct {
 }
 
 type UpdateAttributeReq struct {
-	Id        int64       `json:"id"`
-	FieldName string      `json:"field_name"`
-	FieldType string      `json:"field_type"`
-	Secure    bool        `json:"secure"`
-	Required  bool        `json:"required"`
-	Link      bool        `json:"link"`
-	Option    interface{} `json:"option"`
-	Index     int64       `json:"index"`
-	SortKey   int64       `json:"sort_key"`
+	Id        int64  `json:"id"`
+	FieldName string `json:"field_name"`
+	FieldType string `json:"field_type"`
+	Secure    bool   `json:"secure"`
+	Required  bool   `json:"required"`
+	Link      bool   `json:"link"`
+	Option    any    `json:"option"`
+	Index     int64  `json:"index"`
+	SortKey   int64  `json:"sort_key"`
 }
 
 // SortAttributeReq 拖拽排序请求
@@ -73,20 +73,20 @@ type SortAttributeGroupReq struct {
 }
 
 type Attribute struct {
-	ID        int64       `json:"id"`
-	GroupId   int64       `json:"group_id"`
-	ModelUid  string      `json:"model_uid"`
-	FieldUid  string      `json:"field_uid"`
-	FieldName string      `json:"field_name"`
-	FieldType string      `json:"field_type"`
-	Required  bool        `json:"required"`
-	Secure    bool        `json:"secure"`
-	Link      bool        `json:"link"`
-	Display   bool        `json:"display"`
-	Option    interface{} `json:"option"`
-	Index     int64       `json:"index"`
-	SortKey   int64       `json:"sort_key"`
-	Builtin   bool        `json:"builtin"`
+	ID        int64  `json:"id"`
+	GroupId   int64  `json:"group_id"`
+	ModelUid  string `json:"model_uid"`
+	FieldUid  string `json:"field_uid"`
+	FieldName string `json:"field_name"`
+	FieldType string `json:"field_type"`
+	Required  bool   `json:"required"`
+	Secure    bool   `json:"secure"`
+	Link      bool   `json:"link"`
+	Display   bool   `json:"display"`
+	Option    any    `json:"option"`
+	Index     int64  `json:"index"`
+	SortKey   int64  `json:"sort_key"`
+	Builtin   bool   `json:"builtin"`
 }
 
 type AttributeGroup struct {

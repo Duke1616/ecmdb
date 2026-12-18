@@ -103,7 +103,7 @@ func (p *MongoBackupProvider) Backup(ctx context.Context, collectionName string,
 	}
 
 	// 为每个文档创建数据记录
-	var dataDocs []interface{}
+	var dataDocs []any
 	for _, doc := range documents {
 		dataDoc := MongoBackupData{
 			BackupID:   backupID,

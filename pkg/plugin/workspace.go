@@ -1,6 +1,7 @@
 package plugin
 
 import (
+	"maps"
 	"strings"
 
 	"github.com/Duke1616/ecmdb/pkg/plugin/types"
@@ -127,9 +128,6 @@ func Props(props map[string]any) WorkspaceOption {
 		if spec.Props == nil {
 			spec.Props = make(map[string]any, len(props))
 		}
-		for k, v := range props {
-			spec.Props[k] = v
-		}
+		maps.Copy(spec.Props, props)
 	}
 }
-

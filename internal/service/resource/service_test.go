@@ -6,9 +6,9 @@ import (
 	"testing"
 
 	"github.com/Duke1616/ecmdb/internal/domain"
+	attribute "github.com/Duke1616/ecmdb/internal/service/attribute"
 	attributemocks "github.com/Duke1616/ecmdb/internal/service/attribute/mocks"
 	resourcemocks "github.com/Duke1616/ecmdb/internal/service/resource/mocks"
-	attribute "github.com/Duke1616/ecmdb/internal/service/attribute"
 	"github.com/Duke1616/ecmdb/pkg/cryptox"
 	"github.com/Duke1616/ecmdb/pkg/mongox"
 	"github.com/stretchr/testify/assert"
@@ -64,7 +64,7 @@ func Test_BatchUpdate_Resources(t *testing.T) {
 					ID:       1,
 					Name:     "Instance01",
 					ModelUID: "host",
-					Data: map[string]interface{}{
+					Data: map[string]any{
 						"password": "123456",
 						"backend":  "mysql",
 					},
@@ -88,7 +88,7 @@ func Test_BatchUpdate_Resources(t *testing.T) {
 					ID:       1,
 					Name:     "Instance02",
 					ModelUID: "host",
-					Data:     map[string]interface{}{"password": "xxx"},
+					Data:     map[string]any{"password": "xxx"},
 				},
 			},
 			wantErr: fmt.Errorf("attr 查询错误"),

@@ -9,9 +9,9 @@ import (
 // Statement 承载 MongoDB CRUD 操作生命周期的运行期元数据
 type Statement struct {
 	CollectionName string
-	Model          interface{} // 单个实体的指针，或者切片指针（例如 &User 或 &[]User）
-	Filter         bson.M      // 最终传递给底层驱动的查询过滤器
-	Update         interface{} // 更新指令（如 bson.M{"$set": ...}）
+	Model          any    // 单个实体的指针，或者切片指针（例如 &User 或 &[]User）
+	Filter         bson.M // 最终传递给底层驱动的查询过滤器
+	Update         any    // 更新指令（如 bson.M{"$set": ...}）
 	Context        context.Context
 }
 

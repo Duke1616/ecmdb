@@ -21,7 +21,7 @@ func TestParsePluginTag(t *testing.T) {
 		OnlyGoName  string
 	}
 
-	st := reflect.TypeOf(sample{})
+	st := reflect.TypeFor[sample]()
 
 	testCases := []struct {
 		name      string

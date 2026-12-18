@@ -50,7 +50,6 @@ func TestBuildObjectKey(t *testing.T) {
 	}
 
 	for _, tc := range testCases {
-		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
 			got := buildObjectKey(tc.prefix, tc.fileName, fixedTime)
 			assert.Equal(t, tc.wantKey, got)
